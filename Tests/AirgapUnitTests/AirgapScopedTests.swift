@@ -279,17 +279,13 @@ extension AllAirgapUnitTests {
 /// scopeLockHeld=true, causing scoped() to skip lock acquisition.
 @Suite(.serialized)
 struct ScopedLockAcquisitionTests {
-    init() {
-        resetAirgapState()
-    }
-
     @Test("scoped acquires scope lock when not already held") func scopedAcquiresScopeLock() async {
         // scopeLockHeld is false here (no .scopeLocked parent), so scoped() must
         // acquire the lock itself — covering the lock acquisition branch.
+        // Assert only inside the scope: global state outside it is unprotected
+        // and would race with .scopeLocked tests in other suites.
         await Airgap.scoped {
             #expect(Airgap.isActive)
         }
-
-        #expect(!Airgap.isActive)
     }
 }
