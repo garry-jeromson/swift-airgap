@@ -196,8 +196,14 @@ extension AllAirgapUnitTests {
             }
             let locations = seen.values
             #expect(!locations.isEmpty, "Scoped should record at least one issue")
-            #expect(locations.allSatisfy { $0.fileID.hasSuffix("AirgapScopedTests.swift") })
-            #expect(locations.allSatisfy { $0.line == callLine })
+            let fileMatches: Bool = locations.allSatisfy { (location: SourceLocation) -> Bool in
+                location.fileID.hasSuffix("AirgapScopedTests.swift")
+            }
+            let lineMatches: Bool = locations.allSatisfy { (location: SourceLocation) -> Bool in
+                location.line == callLine
+            }
+            #expect(fileMatches)
+            #expect(lineMatches)
         }
 
         @Test("reportToSwiftTesting honours an explicit source location")
@@ -212,7 +218,10 @@ extension AllAirgapUnitTests {
                 seen.record(issue.sourceLocation)
                 return true
             }
-            #expect(seen.values.contains { $0.line == 4242 && $0.filePath == "/fake/Fake.swift" })
+            let matched: Bool = seen.values.contains { (location: SourceLocation) -> Bool in
+                location.line == 4242 && location.filePath == "/fake/Fake.swift"
+            }
+            #expect(matched)
         }
 
         @Test("reportToSwiftTesting defaults to the current test's source location")
@@ -227,9 +236,13 @@ extension AllAirgapUnitTests {
                 seen.record(issue.sourceLocation)
                 return true
             }
-            #expect(expected != nil)
+            let hasExpected: Bool = expected != nil
+            let allMatch: Bool = seen.values.allSatisfy { (location: SourceLocation) -> Bool in
+                location == expected
+            }
+            #expect(hasExpected)
             #expect(!seen.values.isEmpty)
-            #expect(seen.values.allSatisfy { $0 == expected })
+            #expect(allMatch)
         }
 
         @Test("scoped clears violations before body") func scopedClearsViolationsBeforeBody() async {
