@@ -49,8 +49,6 @@ jobs:
             consumer-tests: true
             swift-testing-consumer: true
             attachments: true
-          # NOTE: Xcode versions for the 6.3 and 6.4 legs are assumed; verify they exist
-          # on the macos-26 runner image and adjust if needed.
           - name: "Swift 6.3 (Build & Test)"
             xcode: "26.4"
             runner: macos-26
@@ -59,8 +57,8 @@ jobs:
             swift-testing-consumer: true
             attachments: true
           - name: "Swift 6.4 (Build & Test)"
-            xcode: "27.0"
-            runner: macos-26
+            xcode: "27.2"
+            runner: xcode-27
             run-tests: true
             consumer-tests: true
             swift-testing-consumer: true
