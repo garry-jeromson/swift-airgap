@@ -56,6 +56,11 @@ public final class AirgapURLProtocol: URLProtocol, @unchecked Sendable {
             return false
         }
 
+        // Allow requests approved by the allowRequest predicate
+        if Airgap.isRequestAllowed(request) {
+            return false
+        }
+
         // Yield to passthrough protocols (e.g., mock URLProtocols like Mocker's MockingURLProtocol).
         // If any passthrough protocol can handle this request, let it through instead of blocking.
         for proto in Airgap.passthroughProtocols where proto.canInit(with: request) {

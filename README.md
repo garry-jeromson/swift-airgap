@@ -243,10 +243,20 @@ Airgap.allowedHosts = ["localhost", "127.0.0.1"]
 Wildcard patterns are supported:
 
 ```swift
-Airgap.allowedHosts = ["*.mock-server.local"]  // matches api.mock-server.local, etc.
+Airgap.allowedHosts = ["*.mock-server.local"]  // matches api.mock-server.local, a.b.mock-server.local
 ```
 
+`*.example.com` matches the apex `example.com` and any subdomain, but not lookalikes such as `badexample.com`.
+
 Matching is case-insensitive per RFC 3986. Allowed hosts persist across `activate()`/`deactivate()` cycles — they are configuration, not per-test state.
+
+For finer control, set `Airgap.allowRequest` to a predicate. It runs after the allowed-hosts check; returning `true` lets the request through. It is saved and restored by `.airgapped`, `Airgap.scoped()` and `Airgap.withConfiguration()`:
+
+```swift
+Airgap.allowRequest = { request in
+    request.url?.path.hasPrefix("/health") == true
+}
+```
 
 > **Note:** Host matching uses `URL.host`, which does not include the port. Patterns like `"localhost:8080"` will never match — use `"localhost"` instead.
 

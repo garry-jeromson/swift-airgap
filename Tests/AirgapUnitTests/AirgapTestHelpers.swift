@@ -23,6 +23,7 @@ func resetAirgapState(capture: ViolationCapture) {
     Airgap.mode = .fail
     Airgap.reportPath = nil
     Airgap.allowedHosts = []
+    Airgap.allowRequest = nil
     Airgap.passthroughProtocols = []
     Airgap.clearViolations()
 }
@@ -38,6 +39,7 @@ func resetAirgapState() {
     Airgap.mode = .fail
     Airgap.reportPath = nil
     Airgap.allowedHosts = []
+    Airgap.allowRequest = nil
     Airgap.passthroughProtocols = []
     Airgap.clearViolations()
 }

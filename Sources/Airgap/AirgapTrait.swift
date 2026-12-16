@@ -152,6 +152,7 @@ import Foundation
             let previousHandler = violationHandler
             let previousReporter = violationReporter
             let previousAllowedHosts = self.allowedHosts
+            let previousAllowRequest = self.allowRequest
             let previousMode = self.mode
             let previousErrorCode = errorCode
             let previousResponseDelay = responseDelay
@@ -188,6 +189,7 @@ import Foundation
                 violationHandler = previousHandler
                 violationReporter = previousReporter
                 self.allowedHosts = previousAllowedHosts
+                self.allowRequest = previousAllowRequest
                 self.mode = previousMode
                 errorCode = previousErrorCode
                 responseDelay = previousResponseDelay
@@ -229,6 +231,7 @@ import Foundation
                 let previousHandler = Airgap.violationHandler
                 let previousReporter = Airgap.violationReporter
                 let previousAllowedHosts = Airgap.allowedHosts
+                let previousAllowRequest = Airgap.allowRequest
                 let previousMode = Airgap.mode
                 let previousErrorCode = Airgap.errorCode
                 let previousResponseDelay = Airgap.responseDelay
@@ -263,6 +266,7 @@ import Foundation
                     Airgap.violationHandler = previousHandler
                     Airgap.violationReporter = previousReporter
                     Airgap.allowedHosts = previousAllowedHosts
+                    Airgap.allowRequest = previousAllowRequest
                     Airgap.mode = previousMode
                     Airgap.errorCode = previousErrorCode
                     Airgap.responseDelay = previousResponseDelay

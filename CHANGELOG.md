@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `Airgap.allowRequest`: an optional predicate that lets individual requests through, checked after `allowedHosts` and before `passthroughProtocols`; also an `allowRequest:` parameter on `Airgap.withConfiguration()`
 - Swift 6.2+: `.airgapped` and `Airgap.scoped()` attach a JSON report of the scope's violations to the test as `airgap-violations.json` (fail and warn mode)
 
 ### Tooling

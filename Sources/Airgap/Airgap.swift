@@ -69,6 +69,21 @@ public enum Airgap {
         set { lock.withLock { _allowedHosts = newValue } }
     }
 
+    // Predicate that lets individual requests through even when the guard is active.
+    //
+    // Checked after `allowedHosts` and before `passthroughProtocols`. Return `true` to allow
+    // the request. `nil` (the default) allows nothing extra.
+    //
+    // Example:
+    // ```swift
+    // Airgap.allowRequest = { $0.url?.path.hasPrefix("/health") == true }
+    // ```
+    private nonisolated(unsafe) static var _allowRequest: (@Sendable (URLRequest) -> Bool)?
+    public static var allowRequest: (@Sendable (URLRequest) -> Bool)? {
+        get { lock.withLock { _allowRequest } }
+        set { lock.withLock { _allowRequest = newValue } }
+    }
+
     // URLProtocol classes that take priority over Airgap's interception.
     //
     // When a request arrives, Airgap checks each passthrough protocol's `canInit(with:)`.
@@ -227,6 +242,12 @@ public enum Airgap {
         }
     }
 
+    /// Returns `true` if the `allowRequest` predicate is set and approves the request.
+    static func isRequestAllowed(_ request: URLRequest) -> Bool {
+        guard let predicate = allowRequest else { return false }
+        return predicate(request)
+    }
+
     /// Resets the collected violations list.
     public static func clearViolations() {
         lock.withLock {
@@ -237,7 +258,7 @@ public enum Airgap {
     /// Runs `body` with temporary configuration overrides, restoring all state afterward.
     ///
     /// Only the parameters you pass are changed; `nil` means "keep the current value."
-    /// All mutable Airgap state (mode, allowedHosts, violationHandler, violationReporter,
+    /// All mutable Airgap state (mode, allowedHosts, allowRequest, violationHandler, violationReporter,
     /// errorCode, responseDelay) is saved before and restored after, even if `body` throws.
     ///
     /// - Note: The body is synchronous. For async test scopes, use the `.airgapped` trait instead.
@@ -245,6 +266,7 @@ public enum Airgap {
     public static func withConfiguration<T>(
         mode: Mode? = nil,
         allowedHosts: Set<String>? = nil,
+        allowRequest: (@Sendable (URLRequest) -> Bool)? = nil,
         violationHandler: (@Sendable (String) -> Void)? = nil,
         violationReporter: (@Sendable (Violation) -> Void)? = .none,
         errorCode: Int? = nil,
@@ -252,6 +274,7 @@ public enum Airgap {
         body: () throws -> T) rethrows -> T {
         let savedMode = self.mode
         let savedAllowedHosts = self.allowedHosts
+        let savedAllowRequest = self.allowRequest
         let savedHandler = self.violationHandler
         let savedReporter = self.violationReporter
         let savedErrorCode = self.errorCode
@@ -259,6 +282,7 @@ public enum Airgap {
 
         if let mode { self.mode = mode }
         if let allowedHosts { self.allowedHosts = allowedHosts }
+        if let allowRequest { self.allowRequest = allowRequest }
         if let violationHandler { self.violationHandler = violationHandler }
         if let violationReporter { self.violationReporter = violationReporter }
         if let errorCode { self.errorCode = errorCode }
@@ -267,6 +291,7 @@ public enum Airgap {
         defer {
             self.mode = savedMode
             self.allowedHosts = savedAllowedHosts
+            self.allowRequest = savedAllowRequest
             self.violationHandler = savedHandler
             self.violationReporter = savedReporter
             self.errorCode = savedErrorCode
@@ -489,6 +514,12 @@ public enum Airgap {
         }
 
         if let host = url?.host, isHostAllowed(host) {
+            return false
+        }
+
+        var allowCheck = task.currentRequest ?? task.originalRequest
+        if allowCheck == nil, let url { allowCheck = URLRequest(url: url) }
+        if let allowCheck, isRequestAllowed(allowCheck) {
             return false
         }
 

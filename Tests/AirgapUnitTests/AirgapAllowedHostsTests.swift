@@ -107,13 +107,22 @@ extension AllAirgapUnitTests {
                     "*.example.com should match api.example.com")
         }
 
-        @Test("Wildcard allowed host matches base domain") func wildcardAllowedHostMatchesBaseDomain() throws {
+        @Test("Wildcard allowed host matches apex domain") func wildcardAllowedHostMatchesApex() throws {
             Airgap.allowedHosts = ["*.example.com"]
             Airgap.activate()
 
             let url = try #require(URL(string: "https://example.com/data"))
-            #expect(!AirgapURLProtocol.canInit(with: URLRequest(url: url)),
-                    "*.example.com should also match example.com itself")
+            let allowed = !AirgapURLProtocol.canInit(with: URLRequest(url: url))
+            #expect(allowed, "*.example.com should also match the apex example.com")
+        }
+
+        @Test("Wildcard allowed host does not match suffix lookalike") func wildcardAllowedHostDoesNotMatchLookalike() throws {
+            Airgap.allowedHosts = ["*.example.com"]
+            Airgap.activate()
+
+            let url = try #require(URL(string: "https://badexample.com/data"))
+            let intercepted = AirgapURLProtocol.canInit(with: URLRequest(url: url))
+            #expect(intercepted, "*.example.com should not match badexample.com")
         }
 
         @Test("Wildcard allowed host matches deep subdomain") func wildcardAllowedHostMatchesDeepSubdomain() throws {
@@ -156,6 +165,45 @@ extension AllAirgapUnitTests {
 
             let blockedURL = try #require(URL(string: "https://real-api.com/data"))
             #expect(AirgapURLProtocol.canInit(with: URLRequest(url: blockedURL)))
+        }
+
+        // MARK: - Request predicate
+
+        @Test("allowRequest predicate allows matching request only") func allowRequestAllowsMatchingRequestOnly() throws {
+            Airgap.allowRequest = { $0.url?.path == "/health" }
+            Airgap.activate()
+
+            let healthURL = try #require(URL(string: "https://real-api.com/health"))
+            let allowed = !AirgapURLProtocol.canInit(with: URLRequest(url: healthURL))
+            #expect(allowed)
+
+            let otherURL = try #require(URL(string: "https://real-api.com/data"))
+            let blocked = AirgapURLProtocol.canInit(with: URLRequest(url: otherURL))
+            #expect(blocked)
+        }
+
+        @Test("allowRequest is restored after withConfiguration") func allowRequestRestoredAfterWithConfiguration() throws {
+            Airgap.activate()
+            let url = try #require(URL(string: "https://real-api.com/health"))
+
+            Airgap.withConfiguration(allowRequest: { _ in true }, body: {
+                let allowed = !AirgapURLProtocol.canInit(with: URLRequest(url: url))
+                #expect(allowed)
+            })
+
+            let hasPredicate = Airgap.allowRequest != nil
+            #expect(!hasPredicate)
+            let blocked = AirgapURLProtocol.canInit(with: URLRequest(url: url))
+            #expect(blocked)
+        }
+
+        @Test("allowRequest is restored after scoped") func allowRequestRestoredAfterScoped() async {
+            await Airgap.scoped {
+                Airgap.allowRequest = { _ in true }
+            }
+
+            let hasPredicate = Airgap.allowRequest != nil
+            #expect(!hasPredicate)
         }
 
         // MARK: - Case-insensitive host matching

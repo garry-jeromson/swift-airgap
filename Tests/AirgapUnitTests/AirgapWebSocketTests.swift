@@ -56,6 +56,21 @@ extension AllAirgapUnitTests {
             #expect(Airgap.violations.count == 0)
         }
 
+        @Test("WebSocket task respects allowRequest predicate") func webSocketTaskRespectsAllowRequest() throws {
+            Airgap.allowRequest = { $0.url?.path == "/ok" }
+            Airgap.activate()
+
+            let session = URLSession(configuration: .default)
+            let okTask = try session.webSocketTask(with: #require(URL(string: "wss://example.com/ok")))
+            okTask.resume()
+            okTask.cancel()
+            #expect(Airgap.violations.isEmpty)
+
+            let badTask = try session.webSocketTask(with: #require(URL(string: "wss://example.com/bad")))
+            badTask.resume()
+            #expect(Airgap.violations.count == 1)
+        }
+
         @Test("WebSocket task respects allowed hosts") func webSocketTaskRespectsAllowedHosts() throws {
             Airgap.allowedHosts = ["example.com"]
             Airgap.activate()

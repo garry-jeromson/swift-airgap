@@ -9,12 +9,13 @@ import XCTest
 open class AirgapTestCase: XCTestCase {
     /// Sets up Airgap before each test.
     ///
-    /// Call order: `configureFromEnvironment()` → `configure()` → `clearViolations()` → `activate()`.
+    /// Call order: `configureFromEnvironment()` → reset `allowRequest` → `configure()` → `clearViolations()` → `activate()`.
     /// Override `configure()` (not `setUp`) to customize settings like `mode` or `allowedHosts`.
     override open func setUp() {
         super.setUp()
         Airgap.inXCTestContext = true
         Airgap.configureFromEnvironment()
+        Airgap.allowRequest = nil
         configure()
         Airgap.clearViolations()
         AirgapURLProtocol.currentTestName = name
