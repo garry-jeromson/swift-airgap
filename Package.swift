@@ -7,8 +7,9 @@ let enableSwiftLint = ProcessInfo.processInfo.environment["ENABLE_SWIFTLINT"] !=
 
 let swiftLintDependencies: [Package.Dependency] = enableSwiftLint
     ? [
-        .package(url: "https://github.com/SimplyDanny/SwiftLintPlugins", from: "0.58.2"),
-        .package(url: "https://github.com/nicklockwood/SwiftFormat", from: "0.55.6"),
+        // Pinned exactly because Package.resolved isn't committed, so local and CI use the same rules.
+        .package(url: "https://github.com/SimplyDanny/SwiftLintPlugins", exact: "0.63.2"),
+        .package(url: "https://github.com/nicklockwood/SwiftFormat", exact: "0.59.1"),
     ]
     : []
 

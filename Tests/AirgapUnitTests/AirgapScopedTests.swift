@@ -219,7 +219,7 @@ extension AllAirgapUnitTests {
                 return true
             }
             let matched: Bool = seen.values.contains { (location: SourceLocation) -> Bool in
-                location.line == 4242 && location.filePath == "/fake/Fake.swift"
+                location.line == 4242 && location.fileID == "Fake/Fake.swift"
             }
             #expect(matched)
         }
