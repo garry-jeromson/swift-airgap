@@ -145,3 +145,24 @@ extension AllAirgapUnitTests {
         }
     }
 } // extension AllAirgapUnitTests
+
+/// This suite lives OUTSIDE AllAirgapUnitTests so that scopeLockHeld is false,
+/// exercising the lock acquisition branch in Airgap.scoped().
+/// On Swift 6.1+ AllAirgapUnitTests applies .scopeLocked which sets
+/// scopeLockHeld=true, causing scoped() to skip lock acquisition.
+@Suite(.serialized)
+struct ScopedLockAcquisitionTests {
+    init() {
+        resetAirgapState()
+    }
+
+    @Test("scoped acquires scope lock when not already held") func scopedAcquiresScopeLock() async {
+        // scopeLockHeld is false here (no .scopeLocked parent), so scoped() must
+        // acquire the lock itself — covering the lock acquisition branch.
+        await Airgap.scoped {
+            #expect(Airgap.isActive)
+        }
+
+        #expect(!Airgap.isActive)
+    }
+}

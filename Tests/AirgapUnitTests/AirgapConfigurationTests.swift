@@ -262,6 +262,8 @@ extension AllAirgapUnitTests {
             #expect(AirgapURLProtocol.isAllowed == false)
 
             await Airgap.withNetworkAccessAllowed {
+                // The await inside forces the compiler to pick the async overload
+                await Task.yield()
                 #expect(AirgapURLProtocol.isAllowed == true)
             }
 

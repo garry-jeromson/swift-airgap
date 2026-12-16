@@ -199,6 +199,23 @@ extension AllAirgapUnitTests {
             #expect(Airgap.violations.count == 5, "All concurrent violations should be collected in the violations array")
         }
 
+        // MARK: - Main thread violation reporting
+
+        @Test("reportViolation on main thread calls handler synchronously") func reportViolationOnMainThreadCallsHandlerSynchronously() async {
+            Airgap.mode = .fail
+            // reportViolation dispatches to the main thread. When already on the main thread
+            // it should call the handler synchronously (the Thread.isMainThread branch).
+            await MainActor.run {
+                Airgap.reportViolation(
+                    method: "GET",
+                    url: "https://example.com/main-thread-test",
+                    callStack: [],
+                    testName: "test")
+            }
+            #expect(capture.count == 1)
+            #expect(capture.messages.first?.contains("main-thread-test") ?? false)
+        }
+
         // MARK: - Violation model tests
 
         @Test("Violation Codable roundtrip") func violationCodableRoundtrip() throws {
