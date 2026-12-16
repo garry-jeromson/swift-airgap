@@ -17,7 +17,7 @@ extension AllAirgapUnitTests {
         @Test("URLSession.shared data task is blocked") func uRLSessionSharedDataTaskIsBlocked() async throws {
             Airgap.activate()
 
-            let url = try #require(URL(string: "https://httpbin.org/get"))
+            let url = try #require(URL(string: "https://httpbin.org/get?case=shared-session"))
             do {
                 _ = try await URLSession.shared.data(from: url)
                 Issue.record("Expected an error to be thrown")
@@ -25,7 +25,8 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1)
+            let matched = violations(matching: "case=shared-session")
+            #expect(matched.count == 1)
         }
 
         @Test("URLSession with default config is blocked") func uRLSessionWithDefaultConfigIsBlocked() async throws {
@@ -33,7 +34,7 @@ extension AllAirgapUnitTests {
 
             let config = URLSessionConfiguration.default
             let session = URLSession(configuration: config)
-            let url = try #require(URL(string: "https://httpbin.org/get"))
+            let url = try #require(URL(string: "https://httpbin.org/get?case=default-config"))
 
             do {
                 _ = try await session.data(from: url)
@@ -42,7 +43,8 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1)
+            let matched = violations(matching: "case=default-config")
+            #expect(matched.count == 1)
         }
 
         @Test("URLSession with ephemeral config is blocked") func uRLSessionWithEphemeralConfigIsBlocked() async throws {
@@ -50,7 +52,7 @@ extension AllAirgapUnitTests {
 
             let config = URLSessionConfiguration.ephemeral
             let session = URLSession(configuration: config)
-            let url = try #require(URL(string: "https://httpbin.org/get"))
+            let url = try #require(URL(string: "https://httpbin.org/get?case=ephemeral-config"))
 
             do {
                 _ = try await session.data(from: url)
@@ -59,13 +61,14 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1)
+            let matched = violations(matching: "case=ephemeral-config")
+            #expect(matched.count == 1)
         }
 
         @Test("HTTP scheme is blocked") func HTTPSchemeIsBlocked() async throws {
             Airgap.activate()
 
-            let url = try #require(URL(string: "http://httpbin.org/get"))
+            let url = try #require(URL(string: "http://httpbin.org/get?case=http-scheme"))
             do {
                 _ = try await URLSession.shared.data(from: url)
                 Issue.record("Expected an error to be thrown")
@@ -73,7 +76,8 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1)
+            let matched = violations(matching: "case=http-scheme")
+            #expect(matched.count == 1)
         }
 
         // MARK: - Non-HTTP schemes
@@ -163,7 +167,7 @@ extension AllAirgapUnitTests {
         @Test("Upload task is blocked") func uploadTaskIsBlocked() async throws {
             Airgap.activate()
 
-            var request = try URLRequest(url: #require(URL(string: "https://example.com/upload")))
+            var request = try URLRequest(url: #require(URL(string: "https://example.com/upload-case")))
             request.httpMethod = "POST"
             let data = Data("file content".utf8)
 
@@ -174,13 +178,14 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1)
+            let matched = violations(matching: "upload-case")
+            #expect(matched.count == 1)
         }
 
         @Test("Download task is blocked") func downloadTaskIsBlocked() async throws {
             Airgap.activate()
 
-            let url = try #require(URL(string: "https://example.com/file.zip"))
+            let url = try #require(URL(string: "https://example.com/file-case.zip"))
 
             do {
                 _ = try await URLSession.shared.download(from: url)
@@ -189,7 +194,8 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1)
+            let matched = violations(matching: "file-case.zip")
+            #expect(matched.count == 1)
         }
 
         // MARK: - URL edge cases
@@ -197,7 +203,7 @@ extension AllAirgapUnitTests {
         @Test("URL with query string is blocked") func URLWithQueryStringIsBlocked() async throws {
             Airgap.activate()
 
-            let url = try #require(URL(string: "https://example.com/api?param=value&other=test"))
+            let url = try #require(URL(string: "https://example.com/api?param=value&other=test&case=query"))
             do {
                 _ = try await URLSession.shared.data(from: url)
                 Issue.record("Expected an error to be thrown")
@@ -205,7 +211,8 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1)
+            let matched = violations(matching: "case=query")
+            #expect(matched.count == 1)
         }
 
         @Test("URL with fragment is blocked") func URLWithFragmentIsBlocked() throws {
@@ -220,7 +227,7 @@ extension AllAirgapUnitTests {
         @Test("URL with port is blocked") func URLWithPortIsBlocked() async throws {
             Airgap.activate()
 
-            let url = try #require(URL(string: "https://example.com:8443/api"))
+            let url = try #require(URL(string: "https://example.com:8443/api?case=port"))
             do {
                 _ = try await URLSession.shared.data(from: url)
                 Issue.record("Expected an error to be thrown")
@@ -228,7 +235,8 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1)
+            let matched = violations(matching: "case=port")
+            #expect(matched.count == 1)
         }
 
         @Test("URL with basic auth is blocked") func URLWithBasicAuthIsBlocked() throws {
@@ -289,7 +297,8 @@ extension AllAirgapUnitTests {
                     }, receiveValue: { _ in })
             }
 
-            #expect(Airgap.violations.count >= 1, "Combine dataTaskPublisher should be intercepted")
+            let matched = violations(matching: "api/combine")
+            #expect(matched.count >= 1, "Combine dataTaskPublisher should be intercepted")
         }
 
         // MARK: - Async upload and download
@@ -308,7 +317,8 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1, "Async upload should be intercepted")
+            let matched = violations(matching: "api/async-upload")
+            #expect(matched.count == 1, "Async upload should be intercepted")
         }
 
         @Test("Async download is intercepted") func asyncDownloadIsIntercepted() async throws {
@@ -323,7 +333,8 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1, "Async download should be intercepted")
+            let matched = violations(matching: "api/async-download")
+            #expect(matched.count == 1, "Async download should be intercepted")
         }
 
         // MARK: - KMP / Ktor Darwin Engine Pattern
@@ -345,7 +356,8 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1, "Violation should be captured for Ktor-style session")
+            let matched = violations(matching: "kmp/endpoint")
+            #expect(matched.count == 1, "Violation should be captured for Ktor-style session")
         }
 
         /// Verifies that the URLSession.init swizzle injects AirgapURLProtocol even when
@@ -368,7 +380,8 @@ extension AllAirgapUnitTests {
                 // Expected
             }
 
-            #expect(Airgap.violations.count == 1, "Init swizzle should catch requests from pre-activation configs")
+            let matched = violations(matching: "kmp/early-init")
+            #expect(matched.count == 1, "Init swizzle should catch requests from pre-activation configs")
         }
 
         /// Verifies that the URLSession.init swizzle injects AirgapURLProtocol into the

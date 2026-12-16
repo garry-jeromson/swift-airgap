@@ -83,9 +83,10 @@ extension AllAirgapUnitTests {
             let url = try #require(URL(string: "https://example.com/api/collect-test"))
             _ = try? await URLSession.shared.data(from: url)
 
-            #expect(Airgap.violations.count == 1)
-            #expect(Airgap.violations[0].url == "https://example.com/api/collect-test")
-            #expect(Airgap.violations[0].httpMethod == "GET")
+            let matched = violations(matching: "api/collect-test")
+            #expect(matched.count == 1)
+            #expect(matched.first?.url == "https://example.com/api/collect-test")
+            #expect(matched.first?.httpMethod == "GET")
 
             try? FileManager.default.removeItem(atPath: tempPath)
         }
@@ -97,8 +98,9 @@ extension AllAirgapUnitTests {
             let url = try #require(URL(string: "https://example.com/api/collect-without-path"))
             _ = try? await URLSession.shared.data(from: url)
 
-            #expect(Airgap.violations.count == 1, "Violations should be collected regardless of reportPath")
-            #expect(Airgap.violations[0].url == "https://example.com/api/collect-without-path")
+            let matched = violations(matching: "api/collect-without-path")
+            #expect(matched.count == 1, "Violations should be collected regardless of reportPath")
+            #expect(matched.first?.url == "https://example.com/api/collect-without-path")
         }
 
         // MARK: - Clear violations
@@ -124,7 +126,8 @@ extension AllAirgapUnitTests {
             _ = try? await URLSession.shared.data(from: url)
 
             Airgap.deactivate()
-            #expect(Airgap.violations.count == 1, "deactivate should not clear violations; call clearViolations() explicitly")
+            let matched = violations(matching: "api/deactivate-test")
+            #expect(matched.count == 1, "deactivate should not clear violations; call clearViolations() explicitly")
         }
 
         // MARK: - Violation testName attribution
@@ -136,8 +139,9 @@ extension AllAirgapUnitTests {
             let url = try #require(URL(string: "https://example.com/api/attribution"))
             _ = try? await URLSession.shared.data(from: url)
 
-            #expect(Airgap.violations.count == 1)
-            #expect(Airgap.violations[0].testName == "MyTests/testSomething", "Violation should be attributed to the correct test name")
+            let matched = violations(matching: "api/attribution")
+            #expect(matched.count == 1)
+            #expect(matched.first?.testName == "MyTests/testSomething", "Violation should be attributed to the correct test name")
         }
 
         // MARK: - Call stack caller attribution
@@ -179,7 +183,8 @@ extension AllAirgapUnitTests {
                 group.addTask { _ = try? await URLSession.shared.data(from: url) }
             }
 
-            #expect(Airgap.violations.count == 2, "Both requests to the same URL should be recorded as violations")
+            let matched = violations(matching: "api/same-url")
+            #expect(matched.count == 2, "Both requests to the same URL should be recorded as violations")
         }
 
         // MARK: - Concurrent violation collection
@@ -196,7 +201,8 @@ extension AllAirgapUnitTests {
                 }
             }
 
-            #expect(Airgap.violations.count == 5, "All concurrent violations should be collected in the violations array")
+            let matched = violations(matching: "api/concurrent-violations/")
+            #expect(matched.count == 5, "All concurrent violations should be collected in the violations array")
         }
 
         // MARK: - Main thread violation reporting

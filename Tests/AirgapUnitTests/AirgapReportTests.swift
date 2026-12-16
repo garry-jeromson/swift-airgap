@@ -72,7 +72,8 @@ extension AllAirgapUnitTests {
 
             let result = Airgap.writeReport()
             #expect(result == true, "writeReport should return true when no reportPath is set")
-            #expect(Airgap.violations.count == 1, "Violations should still be collected")
+            let matched = violations(matching: "api/nil-path-test")
+            #expect(matched.count == 1, "Violations should still be collected")
         }
 
         @Test("Write report with no violations returns true") func writeReportWithNoViolationsReturnsTrue() {

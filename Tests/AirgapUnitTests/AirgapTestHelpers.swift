@@ -151,3 +151,10 @@ final class ErrorCapture: @unchecked Sendable {
         lock.withLock { _value = error }
     }
 }
+
+/// Returns only the recorded violations whose URL contains `urlFragment`.
+/// Use this instead of asserting on the whole `Airgap.violations` list, which can
+/// receive late, asynchronously reported violations from earlier tests.
+func violations(matching urlFragment: String) -> [Violation] {
+    Airgap.violations.filter { $0.url.contains(urlFragment) }
+}

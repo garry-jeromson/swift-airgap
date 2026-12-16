@@ -15,23 +15,23 @@ extension AllAirgapUnitTests {
             Airgap.activate()
 
             let session = URLSession(configuration: .default)
-            let task = try session.webSocketTask(with: #require(URL(string: "wss://example.com/ws")))
+            let task = try session.webSocketTask(with: #require(URL(string: "wss://example.com/ws-basic")))
             task.resume()
 
             // The swizzled resume() reports violations and cancels synchronously
-            #expect(Airgap.violations.count == 1)
-            #expect(Airgap.violations.first?.url.contains("example.com/ws") ?? false)
+            let matched = violations(matching: "example.com/ws-basic")
+            #expect(matched.count == 1)
         }
 
         @Test("Non-TLS WebSocket task produces violation") func nonTLSWebSocketTaskProducesViolation() throws {
             Airgap.activate()
 
             let session = URLSession(configuration: .default)
-            let task = try session.webSocketTask(with: #require(URL(string: "ws://example.com/ws")))
+            let task = try session.webSocketTask(with: #require(URL(string: "ws://example.com/ws-nontls")))
             task.resume()
 
-            #expect(Airgap.violations.count == 1)
-            #expect(Airgap.violations.first?.url.contains("example.com/ws") ?? false)
+            let matched = violations(matching: "example.com/ws-nontls")
+            #expect(matched.count == 1)
         }
 
         @Test("WebSocket violation contains URL and method") func webSocketViolationContainsURLAndMethod() throws {
@@ -41,34 +41,36 @@ extension AllAirgapUnitTests {
             let task = try session.webSocketTask(with: #require(URL(string: "wss://example.com/chat")))
             task.resume()
 
-            #expect(Airgap.violations.count == 1)
-            let violation = Airgap.violations.first
-            #expect(violation?.url.contains("example.com/chat") ?? false)
-            #expect(violation?.httpMethod == "GET")
+            let matched = violations(matching: "example.com/chat")
+            #expect(matched.count == 1)
+            #expect(matched.first?.httpMethod == "GET")
         }
 
         @Test("WebSocket task not intercepted when inactive") func webSocketTaskNotInterceptedWhenInactive() throws {
             // Don't activate
             let session = URLSession(configuration: .default)
-            let task = try session.webSocketTask(with: #require(URL(string: "wss://example.com/ws")))
+            let task = try session.webSocketTask(with: #require(URL(string: "wss://example.com/ws-inactive")))
             task.resume()
 
-            #expect(Airgap.violations.count == 0)
+            let matched = violations(matching: "example.com/ws-inactive")
+            #expect(matched.isEmpty)
         }
 
         @Test("WebSocket task respects allowRequest predicate") func webSocketTaskRespectsAllowRequest() throws {
-            Airgap.allowRequest = { $0.url?.path == "/ok" }
+            Airgap.allowRequest = { $0.url?.path == "/ws-allow-ok" }
             Airgap.activate()
 
             let session = URLSession(configuration: .default)
-            let okTask = try session.webSocketTask(with: #require(URL(string: "wss://example.com/ok")))
+            let okTask = try session.webSocketTask(with: #require(URL(string: "wss://example.com/ws-allow-ok")))
             okTask.resume()
             okTask.cancel()
-            #expect(Airgap.violations.isEmpty)
+            let okMatched = violations(matching: "ws-allow-ok")
+            #expect(okMatched.isEmpty)
 
-            let badTask = try session.webSocketTask(with: #require(URL(string: "wss://example.com/bad")))
+            let badTask = try session.webSocketTask(with: #require(URL(string: "wss://example.com/ws-allow-bad")))
             badTask.resume()
-            #expect(Airgap.violations.count == 1)
+            let badMatched = violations(matching: "ws-allow-bad")
+            #expect(badMatched.count == 1)
         }
 
         @Test("WebSocket task respects allowed hosts") func webSocketTaskRespectsAllowedHosts() throws {
@@ -76,10 +78,11 @@ extension AllAirgapUnitTests {
             Airgap.activate()
 
             let session = URLSession(configuration: .default)
-            let task = try session.webSocketTask(with: #require(URL(string: "wss://example.com/ws")))
+            let task = try session.webSocketTask(with: #require(URL(string: "wss://example.com/ws-allowed-host")))
             task.resume()
 
-            #expect(Airgap.violations.count == 0, "Allowed host should not produce a violation")
+            let matched = violations(matching: "example.com/ws-allowed-host")
+            #expect(matched.isEmpty, "Allowed host should not produce a violation")
         }
 
         @Test("WebSocket interception works with responseDelay set") func webSocketInterceptionWorksWithResponseDelay() throws {
@@ -94,8 +97,8 @@ extension AllAirgapUnitTests {
 
             // WebSocket interception is synchronous in the resume swizzle (cancel + report),
             // so responseDelay should not affect it
-            #expect(Airgap.violations.count == 1)
-            #expect(Airgap.violations.first?.url.contains("example.com/ws-delay") ?? false)
+            let matched = violations(matching: "example.com/ws-delay")
+            #expect(matched.count == 1)
         }
 
         @Test("WebSocket task is cancelled after violation") func webSocketTaskIsCancelledAfterViolation() async throws {

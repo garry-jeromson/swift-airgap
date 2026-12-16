@@ -31,7 +31,8 @@ extension AllAirgapUnitTests {
             let url = try #require(URL(string: "https://example.com/api/test"))
             _ = try? await URLSession.shared.data(from: url)
 
-            #expect(Airgap.violations.count == 1)
+            let matched = violations(matching: "example.com/api/test")
+            #expect(matched.count == 1)
         }
 
         @Test("Allowed hosts persist across activations") func allowedHostsPersistAcrossActivations() throws {
@@ -141,7 +142,8 @@ extension AllAirgapUnitTests {
             let url = try #require(URL(string: "https://notexample.com/data"))
             _ = try? await URLSession.shared.data(from: url)
 
-            #expect(Airgap.violations.count == 1, "*.example.com should not match notexample.com")
+            let matched = violations(matching: "notexample.com/data")
+            #expect(matched.count == 1, "*.example.com should not match notexample.com")
         }
 
         @Test("Wildcard allowed host is case insensitive") func wildcardAllowedHostIsCaseInsensitive() throws {
