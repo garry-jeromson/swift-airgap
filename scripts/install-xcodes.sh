@@ -56,17 +56,33 @@ fi
 # `xcodes installed` prints lines like "16.4 (16F6)<TAB>/Applications/Xcode-16.4.0.app".
 installed="$(xcodes installed 2> /dev/null | awk '{print $1}')"
 
-failed=0
-for version in $XCODE_VERSIONS; do
+if [ ! -t 0 ]; then
+    cat >&2 <<'EOF2'
+warning: stdin is not a terminal, so xcodes cannot prompt for your Apple ID or 2FA code.
+Run `make install-xcodes` from a regular terminal tab; command runners that do not
+forward stdin will not work.
+EOF2
+fi
+
+versions=($XCODE_VERSIONS)
+for idx in "${!versions[@]}"; do
+    version="${versions[idx]}"
     # Match "16.4" as well as "16.4.0".
     if printf '%s\n' "$installed" | grep -Eq "^${version//./\\.}(\\.0)?$"; then
         echo "Xcode $version already installed, skipping."
         continue
     fi
     echo "Installing Xcode $version ..."
+    # Output is deliberately not captured: that would break xcodes' interactive prompts.
     if ! xcodes install "$version"; then
         echo "error: failed to install Xcode $version" >&2
-        failed=1
+        remaining=("${versions[@]:idx+1}")
+        if ((${#remaining[@]} > 0)); then
+            echo "Not attempted: ${remaining[*]}" >&2
+        else
+            echo "Not attempted: (none)" >&2
+        fi
+        echo "hint: if this was a sign-in or 2FA failure, rerun \`make install-xcodes\` in an interactive terminal (installed versions are skipped). If stored credentials are wrong, clear them with \`xcodes signout\` first." >&2
+        exit 1
     fi
 done
-exit "$failed"
