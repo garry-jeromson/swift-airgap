@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- DocC catalog (landing page plus Getting Started, Configuration and Limitations articles), hosted on Swift Package Index
 - `URLSessionStreamTask` (raw TCP via `streamTask(withHostName:port:)`) is now blocked in the `resume()` swizzle, reported with method `STREAM`; `allowedHosts` and `allowRequest` are honoured
 - README section "What Airgap can't intercept"
 - `Airgap.allowRequest`: an optional predicate that lets individual requests through, checked after `allowedHosts` and before `passthroughProtocols`; also an `allowRequest:` parameter on `Airgap.withConfiguration()`

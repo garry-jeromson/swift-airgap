@@ -37,6 +37,7 @@ builder:
       swift_version: "6.4"
     - platform: macos
       swift_version: "6.4"
+      documentation_targets: [Airgap]
     - platform: tvos
       swift_version: "6.4"
     - platform: watchos

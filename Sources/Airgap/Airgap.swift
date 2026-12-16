@@ -57,13 +57,15 @@ public enum Airgap {
     //
     // Thread-safe: reads and writes are protected by an internal lock.
     private nonisolated(unsafe) static var _violations: [Violation] = []
+    /// Violations collected since the last `clearViolations()` call.
     public static var violations: [Violation] {
         lock.withLock { _violations }
     }
 
-    // Hosts that are allowed through even when the guard is active.
-    // Useful for tests that hit localhost or mock servers.
+    /// Hosts that are allowed through even when the guard is active.
+    /// Useful for tests that hit localhost or mock servers.
     private nonisolated(unsafe) static var _allowedHosts: Set<String> = []
+    /// Hosts allowed through even when Airgap is active. Supports `*.` wildcards.
     public static var allowedHosts: Set<String> {
         get { lock.withLock { _allowedHosts } }
         set { lock.withLock { _allowedHosts = newValue } }
@@ -79,23 +81,25 @@ public enum Airgap {
     /// Airgap.allowRequest = { $0.url?.path.hasPrefix("/health") == true }
     /// ```
     private nonisolated(unsafe) static var _allowRequest: (@Sendable (URLRequest) -> Bool)?
+    /// Optional predicate; returning `true` lets an individual request through.
     public static var allowRequest: (@Sendable (URLRequest) -> Bool)? {
         get { lock.withLock { _allowRequest } }
         set { lock.withLock { _allowRequest = newValue } }
     }
 
-    // URLProtocol classes that take priority over Airgap's interception.
-    //
-    // When a request arrives, Airgap checks each passthrough protocol's `canInit(with:)`.
-    // If any returns `true`, Airgap yields and lets that protocol handle the request.
-    // This allows mock URLProtocol implementations (e.g., Mocker's `MockingURLProtocol`)
-    // to coexist with Airgap — mocked requests go through the mock, unmocked requests are blocked.
-    //
-    // Example:
-    // ```swift
-    // Airgap.passthroughProtocols = [MockingURLProtocol.self]
-    // ```
+    /// URLProtocol classes that take priority over Airgap's interception.
+    ///
+    /// When a request arrives, Airgap checks each passthrough protocol's `canInit(with:)`.
+    /// If any returns `true`, Airgap yields and lets that protocol handle the request.
+    /// This allows mock URLProtocol implementations (e.g., Mocker's `MockingURLProtocol`)
+    /// to coexist with Airgap — mocked requests go through the mock, unmocked requests are blocked.
+    ///
+    /// Example:
+    /// ```swift
+    /// Airgap.passthroughProtocols = [MockingURLProtocol.self]
+    /// ```
     private nonisolated(unsafe) static var _passthroughProtocols: [URLProtocol.Type] = []
+    /// URLProtocol classes that may handle requests (such as mocks) instead of Airgap blocking them.
     public static var passthroughProtocols: [URLProtocol.Type] {
         get { lock.withLock { _passthroughProtocols } }
         set { lock.withLock { _passthroughProtocols = newValue } }
@@ -117,6 +121,7 @@ public enum Airgap {
         #endif
     }
 
+    /// Closure called with the violation message in fail mode.
     public static var violationHandler: @Sendable (String) -> Void {
         get { lock.withLock { _violationHandler } }
         set { lock.withLock { _violationHandler = newValue } }
@@ -127,36 +132,40 @@ public enum Airgap {
         AirgapURLProtocol.isActive
     }
 
-    // Called when a network violation is detected with the full `Violation` struct.
-    // Use for structured analytics, CI integration, or custom reporting. Called in addition
-    // to `violationHandler`; `nil` by default.
+    /// Called when a network violation is detected with the full `Violation` struct.
+    /// Use for structured analytics, CI integration, or custom reporting. Called in addition
+    /// to `violationHandler`; `nil` by default.
     private nonisolated(unsafe) static var _violationReporter: (@Sendable (Violation) -> Void)?
+    /// Optional callback invoked with each captured `Violation`.
     public static var violationReporter: (@Sendable (Violation) -> Void)? {
         get { lock.withLock { _violationReporter } }
         set { lock.withLock { _violationReporter = newValue } }
     }
 
-    // The URL error code delivered to intercepted requests. Defaults to `NSURLErrorNotConnectedToInternet`.
+    /// The URL error code delivered to intercepted requests. Defaults to `NSURLErrorNotConnectedToInternet`.
     private nonisolated(unsafe) static var _errorCode: Int = NSURLErrorNotConnectedToInternet
+    /// The `URLError` code delivered to intercepted requests.
     public static var errorCode: Int {
         get { lock.withLock { _errorCode } }
         set { lock.withLock { _errorCode = newValue } }
     }
 
-    // An optional delay (in seconds) before delivering the error to intercepted requests.
-    // Defaults to `0` (no delay). Useful for testing timeout handling or loading states.
+    /// An optional delay (in seconds) before delivering the error to intercepted requests.
+    /// Defaults to `0` (no delay). Useful for testing timeout handling or loading states.
     private nonisolated(unsafe) static var _responseDelay: TimeInterval = 0
+    /// Seconds to wait before failing an intercepted request.
     public static var responseDelay: TimeInterval {
         get { lock.withLock { _responseDelay } }
         set { lock.withLock { _responseDelay = newValue } }
     }
 
-    // Whether we're running in an XCTest context (vs Swift Testing or standalone).
-    //
-    // Set automatically by `AirgapObserver` and `AirgapTestCase`. When `true`, warn mode
-    // uses `XCTExpectFailure` to show violations in Xcode's issue navigator without failing.
-    // When `false` (e.g., Swift Testing), warn mode calls the violation handler directly.
+    /// Whether we're running in an XCTest context (vs Swift Testing or standalone).
+    ///
+    /// Set automatically by `AirgapObserver` and `AirgapTestCase`. When `true`, warn mode
+    /// uses `XCTExpectFailure` to show violations in Xcode's issue navigator without failing.
+    /// When `false` (e.g., Swift Testing), warn mode calls the violation handler directly.
     private nonisolated(unsafe) static var _inXCTestContext = false
+    /// Whether warn mode should use XCTest expected failures rather than the violation handler.
     public static var inXCTestContext: Bool {
         get { lock.withLock { _inXCTestContext } }
         set { lock.withLock { _inXCTestContext = newValue } }

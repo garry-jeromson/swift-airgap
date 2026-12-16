@@ -15,6 +15,7 @@ public struct Violation: Sendable, Equatable, Codable {
     /// The `Content-Type` header of the intercepted request, if present.
     public let contentType: String?
 
+    /// Creates a violation record.
     public init(testName: String, httpMethod: String, url: String, callStack: [String], timestamp: Date = Date(), contentType: String? = nil) {
         self.testName = testName
         self.httpMethod = httpMethod

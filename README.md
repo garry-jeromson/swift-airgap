@@ -14,6 +14,8 @@ Detect and fail any test that attempts a real HTTP/HTTPS network request. Drop-i
 
 Tests should never make real outgoing network calls — they slow down the suite, cause flaky failures, and can hit production APIs. Airgap provides a mechanism to catch and report any test that attempts a real HTTP/HTTPS request.
 
+Full API documentation is hosted on [Swift Package Index](https://swiftpackageindex.com/garry-jeromson/swift-airgap/documentation/airgap).
+
 ## Installation
 
 Add the package to your `Package.swift` or Xcode project:

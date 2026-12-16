@@ -50,6 +50,7 @@ import Foundation
         /// Optional mode override for this scope.
         private let modeOverride: Airgap.Mode?
 
+        /// Creates a trait with an optional mode override and extra allowed hosts.
         public init(mode: Airgap.Mode? = nil, allowedHosts: Set<String> = []) {
             self.modeOverride = mode
             self.additionalAllowedHosts = allowedHosts
