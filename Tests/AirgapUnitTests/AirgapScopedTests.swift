@@ -27,6 +27,18 @@ private final class LocationRecorder: @unchecked Sendable {
     }
 }
 
+private final class MessageRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var items: [String] = []
+    var values: [String] {
+        lock.withLock { items }
+    }
+
+    func record(_ message: String) {
+        lock.withLock { items.append(message) }
+    }
+}
+
 extension AllAirgapUnitTests {
     @Suite(.serialized)
     final class AirgapScopedTests {
@@ -157,6 +169,57 @@ extension AllAirgapUnitTests {
             let decoded = try decoder.decode([Violation].self, from: data)
             #expect(decoded.count == 1)
             #expect(decoded.first?.url == "https://example.com/json")
+        }
+
+        @Test("grouping merges identical violations and preserves first-seen order")
+        func groupingMergesIdenticalViolations() {
+            let a1 = Violation(testName: "t", httpMethod: "GET", url: "https://example.com/a", callStack: ["first"])
+            let b = Violation(testName: "t", httpMethod: "GET", url: "https://example.com/b", callStack: [])
+            let a2 = Violation(testName: "t", httpMethod: "GET", url: "https://example.com/a", callStack: ["second"])
+            let aPost = Violation(testName: "t", httpMethod: "POST", url: "https://example.com/a", callStack: [])
+            let groups = Airgap.groupedViolations([a1, b, a2, aPost])
+            let urls = groups.map(\.violation.url)
+            let counts = groups.map(\.count)
+            #expect(urls == ["https://example.com/a", "https://example.com/b", "https://example.com/a"])
+            #expect(counts == [2, 1, 1])
+            #expect(groups.first?.violation.callStack == ["first"])
+        }
+
+        @Test("text report shows a count for repeated violations") func textReportShowsCount() throws {
+            let tempPath = FileManager.default.temporaryDirectory
+                .appendingPathComponent("ng-report-group-\(UUID().uuidString).txt").path
+            defer { try? FileManager.default.removeItem(atPath: tempPath) }
+            for _ in 0 ..< 3 {
+                Airgap.reportViolation(method: "GET", url: "https://example.com/retry", callStack: [], testName: "t")
+            }
+            Airgap.reportPath = tempPath
+            Airgap.writeReport()
+            let content = try String(contentsOfFile: tempPath, encoding: .utf8)
+            let hasCount = content.contains("Count: 3")
+            let hasTotal = content.contains("Total violations: 3")
+            let occurrences = content.components(separatedBy: "URL: https://example.com/retry").count - 1
+            #expect(hasCount)
+            #expect(hasTotal)
+            #expect(occurrences == 1)
+            let summary = Airgap.violationSummary()
+            let summaryOK = summary?.contains("3 violation(s) (1 unique)") ?? false
+            #expect(summaryOK)
+        }
+
+        @Test("reportToSwiftTesting records one issue for identical violations") func reportRecordsOneIssue() {
+            let violation = Violation(
+                testName: "t", httpMethod: "GET", url: "https://example.com/dup", callStack: [])
+            let messages = MessageRecorder()
+            withKnownIssue {
+                Airgap.reportToSwiftTesting([violation, violation, violation], mode: .fail)
+            } matching: { issue in
+                messages.record("\(issue.comments.first ?? "")")
+                return true
+            }
+            let recorded = messages.values
+            #expect(recorded.count == 1)
+            let mentionsRepeat = recorded.first?.contains("repeated 3 times") ?? false
+            #expect(mentionsRepeat)
         }
 
         @Test("scoped with violations attaches report without error") func scopedAttachesReport() async {

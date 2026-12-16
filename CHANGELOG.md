@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Airgap.allowRequest`: an optional predicate that lets individual requests through, checked after `allowedHosts` and before `passthroughProtocols`; also an `allowRequest:` parameter on `Airgap.withConfiguration()`
 - Swift 6.2+: `.airgapped` and `Airgap.scoped()` attach a JSON report of the scope's violations to the test as `airgap-violations.json` (fail and warn mode)
 
+### Changed
+- Repeated identical violations (same test, method and URL) are reported once with a repeat count in Swift Testing issues, the text report and `violationSummary()`; `Airgap.violations`, the JSON report and the attached `airgap-violations.json` still contain every violation
+
 ### Tooling
 - `make test-attachments` verifies the attached `airgap-violations.json` end-to-end via `swift test --attachments-path` (also part of `make test-integration` and the CI consumer job)
 

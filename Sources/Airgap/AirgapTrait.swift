@@ -60,6 +60,9 @@ import Foundation
     extension Airgap {
         /// Reports a scope's collected violations to Swift Testing.
         ///
+        /// Identical violations (same test, method and URL) are recorded once, with a repeat count.
+        /// The attached JSON report still contains every violation.
+        ///
         /// - Fail mode: each violation is recorded as an error issue.
         /// - Warn mode: on Swift 6.3+ each violation is recorded as a warning-severity issue
         ///   (which does not fail the test); on older compilers it is wrapped in `withKnownIssue`.
@@ -75,8 +78,9 @@ import Foundation
             guard !collected.isEmpty else { return }
             let location = sourceLocation ?? Test.current?.sourceLocation
                 ?? SourceLocation(fileID: #fileID, filePath: #filePath, line: #line, column: #column)
-            for violation in collected {
-                let message = violationMessage(for: violation)
+            for (violation, count) in groupedViolations(collected) {
+                var message = violationMessage(for: violation)
+                if count > 1 { message += " (repeated \(count) times)" }
                 if mode == .warn {
                     #if compiler(>=6.3)
                         Issue.record("\(message)", severity: .warning, sourceLocation: location)

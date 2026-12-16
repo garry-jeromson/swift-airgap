@@ -69,15 +69,15 @@ public enum Airgap {
         set { lock.withLock { _allowedHosts = newValue } }
     }
 
-    // Predicate that lets individual requests through even when the guard is active.
-    //
-    // Checked after `allowedHosts` and before `passthroughProtocols`. Return `true` to allow
-    // the request. `nil` (the default) allows nothing extra.
-    //
-    // Example:
-    // ```swift
-    // Airgap.allowRequest = { $0.url?.path.hasPrefix("/health") == true }
-    // ```
+    /// Predicate that lets individual requests through even when the guard is active.
+    ///
+    /// Checked after `allowedHosts` and before `passthroughProtocols`. Return `true` to allow
+    /// the request. `nil` (the default) allows nothing extra.
+    ///
+    /// Example:
+    /// ```swift
+    /// Airgap.allowRequest = { $0.url?.path.hasPrefix("/health") == true }
+    /// ```
     private nonisolated(unsafe) static var _allowRequest: (@Sendable (URLRequest) -> Bool)?
     public static var allowRequest: (@Sendable (URLRequest) -> Bool)? {
         get { lock.withLock { _allowRequest } }
@@ -307,7 +307,31 @@ public enum Airgap {
         guard !currentViolations.isEmpty else { return nil }
 
         let testNames = Set(currentViolations.map(\.testName))
-        return "Airgap: \(currentViolations.count) violation(s) detected across \(testNames.count) test(s)"
+        let unique = groupedViolations(currentViolations).count
+        let uniqueNote = unique < currentViolations.count ? " (\(unique) unique)" : ""
+        return "Airgap: \(currentViolations.count) violation(s)\(uniqueNote) detected across \(testNames.count) test(s)"
+    }
+
+    /// Groups violations with the same test name, HTTP method and URL, preserving first-seen order.
+    /// Each group's `violation` is the first occurrence; `count` is the number of occurrences.
+    static func groupedViolations(_ violations: [Violation]) -> [(violation: Violation, count: Int)] {
+        struct Key: Hashable {
+            let testName: String
+            let httpMethod: String
+            let url: String
+        }
+        var order: [Key] = []
+        var groups: [Key: (violation: Violation, count: Int)] = [:]
+        for violation in violations {
+            let key = Key(testName: violation.testName, httpMethod: violation.httpMethod, url: violation.url)
+            if let existing = groups[key] {
+                groups[key] = (existing.violation, existing.count + 1)
+            } else {
+                order.append(key)
+                groups[key] = (violation, 1)
+            }
+        }
+        return order.compactMap { groups[$0] }
     }
 
     /// Reads environment variables to configure mode, report path, allowed hosts, and error code.
@@ -469,11 +493,12 @@ public enum Airgap {
         Total violations: \(violations.count)
         """
 
-        for violation in violations {
+        for (violation, count) in groupedViolations(violations) {
             report += "\n\n---\n"
             report += "Test: \(violation.testName)\n"
             report += "Method: \(violation.httpMethod)\n"
             report += "URL: \(violation.url)\n"
+            if count > 1 { report += "Count: \(count)\n" }
             report += "Call Stack:\n"
             for symbol in violation.callStack.prefix(10) {
                 report += "  \(symbol)\n"

@@ -147,7 +147,7 @@ The trait automatically serializes `.airgapped` scopes process-wide, so concurre
 
 > **Note:** The `.airgapped` trait's runtime scoping (automatic activate/deactivate around each test) requires **Swift 6.1+** (Xcode 16.3+). Before Swift 6.1, the trait compiles and can be applied as metadata, but `provideScope` is absent — use `Airgap.scoped()` instead (see below).
 
-The trait automatically reports violations via `Issue.record()` and activates/deactivates the guard around each test. Violations are collected during the test body and reported in the trait's scope teardown, so they are correctly attributed to the test that triggered them. Each issue points at the test's declaration (for `Airgap.scoped()`, at the `scoped` call site) rather than at a line inside Airgap. In `.warn` mode, Swift 6.3+ records them as warning-severity issues that do not fail the test; older compilers wrap them in `withKnownIssue`. On Swift 6.2+, a JSON report of the scope's violations is also attached to the test as `airgap-violations.json` (in fail and warn mode).
+The trait automatically reports violations via `Issue.record()` and activates/deactivates the guard around each test. Violations are collected during the test body and reported in the trait's scope teardown, so they are correctly attributed to the test that triggered them. Each issue points at the test's declaration (for `Airgap.scoped()`, at the `scoped` call site) rather than at a line inside Airgap. In `.warn` mode, Swift 6.3+ records them as warning-severity issues that do not fail the test; older compilers wrap them in `withKnownIssue`. On Swift 6.2+, a JSON report of the scope's violations is also attached to the test as `airgap-violations.json` (in fail and warn mode). Identical violations (same test, method and URL), such as from a retry loop, are recorded as a single issue with a repeat count; the attached JSON report still lists every violation.
 
 To opt out an individual test within a guarded suite, call `Airgap.allowNetworkAccess()` at the start of the test body — see [Allowing Network Access](#allowing-network-access).
 
@@ -374,7 +374,7 @@ Airgap.reportPath = "/tmp/airgap-report.json"
 
 The JSON format encodes the `Violation` array directly using `JSONEncoder` with ISO 8601 dates.
 
-For human-readable output, use any other extension (e.g., `.txt`):
+For human-readable output, use any other extension (e.g., `.txt`). Identical violations (same test, method and URL) are listed once with a `Count:` line; `Total violations` and `violationSummary()` still report the raw totals, and the JSON report and `Airgap.violations` contain every violation:
 
 ```
 Airgap Violation Report
