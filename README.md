@@ -19,7 +19,7 @@ Tests should never make real outgoing network calls — they slow down the suite
 Add the package to your `Package.swift` or Xcode project:
 
 ```swift
-.package(url: "https://github.com/garry-jeromson/swift-airgap.git", from: "1.7.0")
+.package(url: "https://github.com/garry-jeromson/swift-airgap.git", from: "2.0.0")
 ```
 
 Then add `"Airgap"` to your test target's dependencies.
@@ -145,7 +145,7 @@ struct MyTests {
 
 The trait automatically serializes `.airgapped` scopes process-wide, so concurrent suites don't corrupt each other's configuration. Adding `.serialized` is optional but avoids lock contention overhead if your suites would otherwise run in parallel.
 
-> **Note:** The `.airgapped` trait's runtime scoping (automatic activate/deactivate around each test) requires **Swift 6.1+** (Xcode 16.3+). On Swift 6.0, the trait compiles and can be applied as metadata, but `provideScope` is absent — use `Airgap.scoped()` instead (see below).
+> **Note:** The `.airgapped` trait's runtime scoping (automatic activate/deactivate around each test) requires **Swift 6.1+** (Xcode 16.3+). Before Swift 6.1, the trait compiles and can be applied as metadata, but `provideScope` is absent — use `Airgap.scoped()` instead (see below).
 
 The trait automatically reports violations via `Issue.record()` and activates/deactivates the guard around each test. Violations are collected during the test body and reported in the trait's scope teardown, so they are correctly attributed to the test that triggered them.
 
@@ -160,9 +160,9 @@ Apply the trait to an individual test:
 func fetchData() async throws { ... }
 ```
 
-### Manual scoping — `Airgap.scoped()` (Swift 6.0)
+### Manual scoping — `Airgap.scoped()`
 
-On Swift 6.0, where `TestScoping` is not available, use `Airgap.scoped()` as a drop-in alternative to the `.airgapped` trait. It provides the same automatic scope serialization, state save/restore, and violation reporting via `Issue.record()`:
+Before Swift 6.1, where `TestScoping` is not available, use `Airgap.scoped()` as a drop-in alternative to the `.airgapped` trait. It provides the same automatic scope serialization, state save/restore, and violation reporting via `Issue.record()`:
 
 ```swift
 import Airgap
@@ -618,13 +618,7 @@ struct KtorTests {
 
 ## Swift Version Compatibility
 
-| Swift Version | Build | XCTest (`AirgapObserver`, `AirgapTestCase`) | Swift Testing |
-|---|---|---|---|
-| 5.10 | Yes | Yes | No (Swift Testing not available) |
-| 6.0 | Yes | Yes | `Airgap.scoped()` (manual scoping — trait compiles but `provideScope` is absent) |
-| 6.1+ | Yes | Yes | Full support (`.airgapped` trait with automatic activate/deactivate via `TestScoping`) |
-
-For Swift 5.10, use `AirgapObserver` (bundle-level) or `AirgapTestCase` (per-class) for automatic activation. For Swift 6.0, use `Airgap.scoped()` for Swift Testing tests.
+XCTest support (`AirgapObserver`, `AirgapTestCase`) and `Airgap.scoped()` work on every supported Swift version. The `.airgapped` trait's automatic activate/deactivate relies on `TestScoping`, which requires Swift 6.1+; on earlier compilers the trait is metadata-only, so use `Airgap.scoped()` instead.
 
 ## Troubleshooting
 
@@ -641,7 +635,7 @@ Sessions created after `activate()` are automatically covered, even with custom 
 SPM test targets don't have an Info.plist, so `NSPrincipalClass` is not available. Use the `.airgapped` trait (Swift Testing) or manual `activate()`/`deactivate()` calls instead.
 
 **`.airgapped` trait compiles but doesn't activate/deactivate**
-The trait's `provideScope` (which performs the actual activate/deactivate lifecycle) requires Swift 6.1+ (Xcode 16.3+). On Swift 6.0, the trait is metadata-only. Check your Swift version with `swift --version` and use `Airgap.scoped()` for Swift Testing tests, or `AirgapObserver`/`AirgapTestCase` for XCTest.
+The trait's `provideScope` (which performs the actual activate/deactivate lifecycle) requires Swift 6.1+ (Xcode 16.3+). On earlier compilers, the trait is metadata-only. Check your Swift version with `swift --version` and use `Airgap.scoped()` for Swift Testing tests, or `AirgapObserver`/`AirgapTestCase` for XCTest.
 
 **KMP/Ktor requests not caught**
 Ensure `Airgap.activate()` is called before Ktor creates its `NSURLSession`. If Ktor eagerly initializes during module load, the session may be created before the swizzle is in place. Use `AirgapObserver` via `NSPrincipalClass` for the earliest possible activation.

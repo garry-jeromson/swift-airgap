@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- **BREAKING:** Swift 5.10 support, including `Package@swift-5.10.swift` and the pre-Swift 6 compiler fallbacks
+
+### Changed
+- CI matrix: dropped Swift 5.10, added Swift 6.3 and 6.4
+- Swift Package Index matrix: dropped Swift 5.10, added Swift 6.2, 6.3 and 6.4 for all platforms
+
 ## [1.7.0] — 2026-02-28
 
 ### Added

@@ -10,11 +10,7 @@ public final class AirgapURLProtocol: URLProtocol, @unchecked Sendable {
 
     private static let lock = NSLock()
 
-    #if compiler(>=6.0)
-        private nonisolated(unsafe) static var _isActive = false
-    #else
-        private static var _isActive = false
-    #endif
+    private nonisolated(unsafe) static var _isActive = false
     /// Whether the protocol is currently intercepting HTTP/HTTPS requests.
     /// Set by `Airgap.activate()` and `Airgap.deactivate()`.
     public internal(set) static var isActive: Bool {
@@ -22,11 +18,7 @@ public final class AirgapURLProtocol: URLProtocol, @unchecked Sendable {
         set { lock.withLock { _isActive = newValue } }
     }
 
-    #if compiler(>=6.0)
-        private nonisolated(unsafe) static var _isAllowed = false
-    #else
-        private static var _isAllowed = false
-    #endif
+    private nonisolated(unsafe) static var _isAllowed = false
     /// When `true`, requests pass through without interception. Set by `Airgap.allowNetworkAccess()`
     /// and reset to `false` on each `Airgap.activate()` call or by `AirgapObserver.testCaseWillStart`.
     public internal(set) static var isAllowed: Bool {
@@ -34,30 +26,18 @@ public final class AirgapURLProtocol: URLProtocol, @unchecked Sendable {
         set { lock.withLock { _isAllowed = newValue } }
     }
 
-    #if compiler(>=6.0)
-        private nonisolated(unsafe) static var _currentTestName = ""
-    #else
-        private static var _currentTestName = ""
-    #endif
+    private nonisolated(unsafe) static var _currentTestName = ""
     /// The name of the currently running test, set by the observer or test case.
     public internal(set) static var currentTestName: String {
         get { lock.withLock { _currentTestName } }
         set { lock.withLock { _currentTestName = newValue } }
     }
 
-    // Captured call stacks keyed by request URL string, for associating stack traces with violations.
-    #if compiler(>=6.0)
-        private nonisolated(unsafe) static var _capturedCallStacks: [String: [String]] = [:]
-    #else
-        private static var _capturedCallStacks: [String: [String]] = [:]
-    #endif
+    /// Captured call stacks keyed by request URL string, for associating stack traces with violations.
+    private nonisolated(unsafe) static var _capturedCallStacks: [String: [String]] = [:]
 
-    // Captured request metadata keyed by URL string, for including body/header info in violations.
-    #if compiler(>=6.0)
-        private nonisolated(unsafe) static var _capturedRequests: [String: URLRequest] = [:]
-    #else
-        private static var _capturedRequests: [String: URLRequest] = [:]
-    #endif
+    /// Captured request metadata keyed by URL string, for including body/header info in violations.
+    private nonisolated(unsafe) static var _capturedRequests: [String: URLRequest] = [:]
 
     // MARK: - URLProtocol overrides
 

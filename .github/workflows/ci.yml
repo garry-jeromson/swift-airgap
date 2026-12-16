@@ -29,12 +29,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - name: "Swift 5.10 (Build & Test)"
-            xcode: "15.4"
-            runner: macos-14
-            run-tests: true
-            consumer-tests: false
-            swift-testing-consumer: false
           - name: "Swift 6.0 (Build & Test)"
             xcode: "16.2"
             runner: macos-15
@@ -49,6 +43,20 @@ jobs:
             coverage: true
           - name: "Swift 6.2 (Build & Test)"
             xcode: "26.2"
+            runner: macos-26
+            run-tests: true
+            consumer-tests: true
+            swift-testing-consumer: true
+          # NOTE: Xcode versions for the 6.3 and 6.4 legs are assumed; verify they exist
+          # on the macos-26 runner image and adjust if needed.
+          - name: "Swift 6.3 (Build & Test)"
+            xcode: "26.4"
+            runner: macos-26
+            run-tests: true
+            consumer-tests: true
+            swift-testing-consumer: true
+          - name: "Swift 6.4 (Build & Test)"
+            xcode: "27.0"
             runner: macos-26
             run-tests: true
             consumer-tests: true

@@ -51,7 +51,7 @@ CI runs `make lint-check` on every PR. Run it locally before pushing to catch is
 
 ## Code Style
 
-- Swift 6.0 language mode with strict concurrency checking
+- Swift 6 language mode with strict concurrency checking
 - No external dependencies
 - Thread safety via `NSLock` for shared mutable state
 - Use `nonisolated(unsafe)` for lock-protected static vars (Swift 6 concurrency pattern)
