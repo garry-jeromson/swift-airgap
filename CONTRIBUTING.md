@@ -27,7 +27,26 @@ make test              # Unit + in-package integration tests
 make test-integration  # Consumer integration tests
 make test-all          # Everything
 make test-coverage     # Tests with code coverage
+make test-attachments  # Verify the attached airgap-violations.json via --attachments-path
+make test-matrix       # Tests under every installed Xcode (see below)
+make install-xcodes    # Install the extra Xcodes for older Swift versions
 ```
+
+### Testing multiple Swift versions locally
+
+`make test-matrix` runs `swift test` and `make test-swift-testing-consumer` once per `/Applications/Xcode*.app`, using `DEVELOPER_DIR` so your selected Xcode is never changed. It prints the Swift version for each run, skips an Xcode whose `swift --version` fails (for example one that does not run on your macOS), summarises pass/fail per Xcode, and exits non-zero if any fail.
+
+The CI matrix maps Xcode to Swift as follows:
+
+| Xcode | Swift |
+|---|---|
+| 16.2 | 6.0 |
+| 16.4 | 6.1 |
+| 26.2 | 6.2 |
+| 26.4 | 6.3 |
+| 27.x | 6.4 |
+
+`make install-xcodes` installs 16.2, 16.4, 26.2 and 26.4 with [`xcodes`](https://github.com/XcodesOrg/xcodes) (`brew install xcodesorg/made/xcodes`; `brew install aria2` is recommended for faster downloads). It skips versions that are already installed and does not change the selected Xcode. `xcodes` prompts for your Apple ID, so run the target in an interactive terminal; Airgap's scripts never handle credentials. To install a single version by hand: `xcodes install 26.2`. The version list lives in `scripts/xcode-versions.sh`; keep it in sync with `.github/workflows/ci.yml`.
 
 ## Linting & Formatting
 

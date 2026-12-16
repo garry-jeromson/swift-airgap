@@ -47,6 +47,7 @@ jobs:
             run-tests: true
             consumer-tests: true
             swift-testing-consumer: true
+            attachments: true
           # NOTE: Xcode versions for the 6.3 and 6.4 legs are assumed; verify they exist
           # on the macos-26 runner image and adjust if needed.
           - name: "Swift 6.3 (Build & Test)"
@@ -55,12 +56,14 @@ jobs:
             run-tests: true
             consumer-tests: true
             swift-testing-consumer: true
+            attachments: true
           - name: "Swift 6.4 (Build & Test)"
             xcode: "27.0"
             runner: macos-26
             run-tests: true
             consumer-tests: true
             swift-testing-consumer: true
+            attachments: true
     steps:
       - uses: actions/checkout@v4
 
@@ -125,3 +128,7 @@ jobs:
       - name: Test Swift Testing consumer integration
         if: ${{ matrix.swift-testing-consumer }}
         run: make test-swift-testing-consumer
+
+      - name: Check Swift Testing attachments (swift test --attachments-path)
+        if: ${{ matrix.attachments }}
+        run: make test-attachments

@@ -14,6 +14,19 @@ private final class WarningFlag: @unchecked Sendable {
     }
 }
 
+private final class LocationRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var items: [SourceLocation] = []
+    var values: [SourceLocation] {
+        lock.withLock { items }
+    }
+
+    func record(_ location: SourceLocation?) {
+        guard let location else { return }
+        lock.withLock { items.append(location) }
+    }
+}
+
 extension AllAirgapUnitTests {
     @Suite(.serialized)
     final class AirgapScopedTests {
@@ -165,6 +178,58 @@ extension AllAirgapUnitTests {
             }
 
             #expect(!Airgap.isActive)
+        }
+
+        @Test("scoped attributes issues to the caller's source location")
+        func scopedAttributesIssuesToCaller() async {
+            let seen = LocationRecorder()
+            var callLine = 0
+            await withKnownIssue("Airgap violation expected in fail mode") {
+                callLine = #line + 1
+                await Airgap.scoped(mode: .fail) {
+                    let url = URL(string: "https://example.com/scoped-source-location")!
+                    _ = try? await URLSession.shared.data(from: url)
+                }
+            } matching: { issue in
+                seen.record(issue.sourceLocation)
+                return true
+            }
+            let locations = seen.values
+            #expect(!locations.isEmpty, "Scoped should record at least one issue")
+            #expect(locations.allSatisfy { $0.fileID.hasSuffix("AirgapScopedTests.swift") })
+            #expect(locations.allSatisfy { $0.line == callLine })
+        }
+
+        @Test("reportToSwiftTesting honours an explicit source location")
+        func reportHonoursExplicitSourceLocation() {
+            let seen = LocationRecorder()
+            let violation = Violation(
+                testName: "t", httpMethod: "GET", url: "https://example.com/explicit-location", callStack: [])
+            let explicit = SourceLocation(fileID: "Fake/Fake.swift", filePath: "/fake/Fake.swift", line: 4242, column: 1)
+            withKnownIssue {
+                Airgap.reportToSwiftTesting([violation], mode: .fail, sourceLocation: explicit)
+            } matching: { issue in
+                seen.record(issue.sourceLocation)
+                return true
+            }
+            #expect(seen.values.contains { $0.line == 4242 && $0.filePath == "/fake/Fake.swift" })
+        }
+
+        @Test("reportToSwiftTesting defaults to the current test's source location")
+        func reportDefaultsToCurrentTestLocation() {
+            let seen = LocationRecorder()
+            let expected = Test.current?.sourceLocation
+            let violation = Violation(
+                testName: "t", httpMethod: "GET", url: "https://example.com/default-location", callStack: [])
+            withKnownIssue {
+                Airgap.reportToSwiftTesting([violation], mode: .fail)
+            } matching: { issue in
+                seen.record(issue.sourceLocation)
+                return true
+            }
+            #expect(expected != nil)
+            #expect(!seen.values.isEmpty)
+            #expect(seen.values.allSatisfy { $0 == expected })
         }
 
         @Test("scoped clears violations before body") func scopedClearsViolationsBeforeBody() async {

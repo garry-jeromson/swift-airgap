@@ -1,7 +1,7 @@
 .PHONY: build test clean lint format lint-check lint-fix check test-coverage \
 	build-swift6-consumer build-xctest-consumer \
 	test-xctest-consumer test-nsprincipalclass-consumer test-swift-testing-consumer \
-	test-integration test-all
+	test-attachments test-matrix install-xcodes test-integration test-all
 
 build:
 	swift build
@@ -52,7 +52,19 @@ test-nsprincipalclass-consumer:
 test-swift-testing-consumer:
 	swift test --package-path IntegrationTests/SwiftTestingConsumer
 
+# Runs the attachment probe with --attachments-path and validates the JSON written to disk
+test-attachments:
+	scripts/check-attachments.sh
+
+# Runs swift test + the Swift Testing consumer under every installed /Applications/Xcode*.app
+test-matrix:
+	scripts/test-matrix.sh
+
+# Installs the extra Xcode versions test-matrix needs (interactive: xcodes prompts for Apple ID)
+install-xcodes:
+	scripts/install-xcodes.sh
+
 # Aggregate targets
-test-integration: test-xctest-consumer test-nsprincipalclass-consumer test-swift-testing-consumer
+test-integration: test-xctest-consumer test-nsprincipalclass-consumer test-swift-testing-consumer test-attachments
 
 test-all: test test-integration

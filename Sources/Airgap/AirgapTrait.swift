@@ -65,26 +65,34 @@ import Foundation
         ///   (which does not fail the test); on older compilers it is wrapped in `withKnownIssue`.
         ///
         /// On Swift 6.2+, a JSON report of the violations is also attached to the current test.
-        static func reportToSwiftTesting(_ collected: [Violation], mode: Mode) {
+        ///
+        /// Issues and the attachment are attributed to `sourceLocation` when given, otherwise to
+        /// the current test's declaration (`Test.current`), so they do not point into Airgap's own sources.
+        static func reportToSwiftTesting(
+            _ collected: [Violation],
+            mode: Mode,
+            sourceLocation: SourceLocation? = nil) {
             guard !collected.isEmpty else { return }
+            let location = sourceLocation ?? Test.current?.sourceLocation
+                ?? SourceLocation(fileID: #fileID, filePath: #filePath, line: #line, column: #column)
             for violation in collected {
                 let message = violationMessage(for: violation)
                 if mode == .warn {
                     #if compiler(>=6.3)
-                        Issue.record("\(message)", severity: .warning)
+                        Issue.record("\(message)", severity: .warning, sourceLocation: location)
                     #else
-                        withKnownIssue("Airgap violation (warning mode)") {
-                            Issue.record("\(message)")
+                        withKnownIssue("Airgap violation (warning mode)", sourceLocation: location) {
+                            Issue.record("\(message)", sourceLocation: location)
                         }
                     #endif
                 } else {
-                    Issue.record("\(message)")
+                    Issue.record("\(message)", sourceLocation: location)
                 }
             }
             #if compiler(>=6.2)
                 do {
                     let data = try encodeViolationsJSON(collected)
-                    Attachment.record(Array(data), named: violationsAttachmentName)
+                    Attachment.record(Array(data), named: violationsAttachmentName, sourceLocation: location)
                 } catch {
                     fputs("Airgap: Failed to attach violation report: \(error)\n", stderr)
                 }
@@ -114,10 +122,19 @@ import Foundation
         /// - Parameters:
         ///   - mode: Optional mode override (`.fail` or `.warn`). Defaults to the current mode.
         ///   - allowedHosts: Additional hosts to allow through the guard for this scope.
+        ///   - fileID: Captured automatically; with the following three parameters it identifies
+        ///     the call site, which violation issues are attributed to. Leave at the defaults.
+        ///   - filePath: See `fileID`.
+        ///   - line: See `fileID`.
+        ///   - column: See `fileID`.
         ///   - body: The test body to run with Airgap active.
         static func scoped(
             mode: Mode? = nil,
             allowedHosts: Set<String> = [],
+            fileID: String = #fileID,
+            filePath: String = #filePath,
+            line: Int = #line,
+            column: Int = #column,
             _ body: () async throws -> Void) async rethrows {
             // If an outer scope (e.g. ScopeLockTrait) already holds the lock,
             // skip acquisition to avoid deadlock.
@@ -158,7 +175,10 @@ import Foundation
             defer {
                 // Report violations from within the test's task context so
                 // Swift Testing can attribute Issues to the correct test.
-                Airgap.reportToSwiftTesting(violations, mode: effectiveMode)
+                Airgap.reportToSwiftTesting(
+                    violations,
+                    mode: effectiveMode,
+                    sourceLocation: SourceLocation(fileID: fileID, filePath: filePath, line: line, column: column))
 
                 if let summary = violationSummary() {
                     print(summary)
