@@ -12,7 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Tooling
 - `make test-attachments` verifies the attached `airgap-violations.json` end-to-end via `swift test --attachments-path` (also part of `make test-integration` and the CI consumer job)
-- `make test-matrix` runs the tests under every installed Xcode; `make install-xcodes` installs the Xcodes for older Swift versions via `xcodes`
 
 ### Removed
 - **BREAKING:** Swift 5.10 support, including `Package@swift-5.10.swift` and the pre-Swift 6 compiler fallbacks
