@@ -46,7 +46,7 @@ The CI matrix maps Xcode to Swift as follows:
 | 26.4 | 6.3 |
 | 27.x | 6.4 |
 
-`make install-xcodes` installs 16.2, 16.4, 26.2 and 26.4 with [`xcodes`](https://github.com/XcodesOrg/xcodes) (`brew install xcodesorg/made/xcodes`; `brew install aria2` is recommended for faster downloads). It skips versions that are already installed and does not change the selected Xcode. `xcodes` prompts for your Apple ID, so run the target in an interactive terminal; Airgap's scripts never handle credentials. To install a single version by hand: `xcodes install 26.2`. The version list lives in `scripts/xcode-versions.sh`; keep it in sync with `.github/workflows/ci.yml`.
+`make install-xcodes` installs 16.2, 16.4, 26.2 and 26.4 with [`xcodes`](https://github.com/XcodesOrg/xcodes) (`brew install xcodesorg/made/xcodes`; `brew install aria2` is recommended for faster downloads). It requires xcodes 2.1.0 or newer (older versions cannot log in to Apple ID, see [XcodesOrg/xcodes#447](https://github.com/XcodesOrg/xcodes/issues/447)); the script refuses to run with an older one. Upgrade with `brew upgrade xcodesorg/made/xcodes`; Homebrew may first need `brew trust --formula xcodesorg/made/xcodes`. It skips versions that are already installed and does not change the selected Xcode. `xcodes` prompts for your Apple ID, so run the target in an interactive terminal; Airgap's scripts never handle credentials. To install a single version by hand: `xcodes install 26.2`. The version list lives in `scripts/xcode-versions.sh`; keep it in sync with `.github/workflows/ci.yml`.
 
 ## Linting & Formatting
 
