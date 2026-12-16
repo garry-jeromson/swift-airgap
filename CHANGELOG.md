@@ -8,10 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `URLSessionStreamTask` (raw TCP via `streamTask(withHostName:port:)`) is now blocked in the `resume()` swizzle, reported with method `STREAM`; `allowedHosts` and `allowRequest` are honoured
+- README section "What Airgap can't intercept"
 - `Airgap.allowRequest`: an optional predicate that lets individual requests through, checked after `allowedHosts` and before `passthroughProtocols`; also an `allowRequest:` parameter on `Airgap.withConfiguration()`
 - Swift 6.2+: `.airgapped` and `Airgap.scoped()` attach a JSON report of the scope's violations to the test as `airgap-violations.json` (fail and warn mode)
 
 ### Changed
+- Docs: corrected the claim that `.background` sessions are intercepted; background sessions do not honour custom `protocolClasses`
 - Repeated identical violations (same test, method and URL) are reported once with a repeat count in Swift Testing issues, the text report and `violationSummary()`; `Airgap.violations`, the JSON report and the attached `airgap-violations.json` still contain every violation
 
 ### Tooling

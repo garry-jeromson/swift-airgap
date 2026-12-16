@@ -526,15 +526,16 @@ public enum Airgap {
         config.protocolClasses = protocols
     }
 
-    private static func interceptWebSocketIfNeeded(
+    private static func interceptNonProtocolTaskIfNeeded(
         _ task: URLSessionTask,
         url: URL?,
         urlString: String) -> Bool {
         let scheme = url?.scheme?.lowercased()
+        let isStream = task is URLSessionStreamTask
         let isWebSocket = task is URLSessionWebSocketTask
             || scheme == "ws" || scheme == "wss"
 
-        guard isWebSocket, AirgapURLProtocol.isActive, !AirgapURLProtocol.isAllowed else {
+        guard isWebSocket || isStream, AirgapURLProtocol.isActive, !AirgapURLProtocol.isAllowed else {
             return false
         }
 
@@ -548,7 +549,7 @@ public enum Airgap {
             return false
         }
 
-        let method = task.currentRequest?.httpMethod ?? "GET"
+        let method = isStream ? "STREAM" : (task.currentRequest?.httpMethod ?? "GET")
         reportViolation(
             method: method, url: urlString,
             callStack: Thread.callStackSymbols,
@@ -646,9 +647,9 @@ public enum Airgap {
             // this is the user's code, not the URL loading system internals.
             AirgapURLProtocol.storeCapturedCallStack(Thread.callStackSymbols, request: sessionTask.currentRequest, forURL: urlString)
 
-            // WebSocket tasks (URLSessionWebSocketTask) and ws:///wss:// schemes are not
-            // intercepted by URLProtocol. Detect them here, report the violation, and cancel.
-            if interceptWebSocketIfNeeded(sessionTask, url: url, urlString: urlString) {
+            // WebSocket tasks, ws:// and wss:// URLs, and URLSessionStreamTask (raw TCP) bypass
+            // URLProtocol. Detect them here, report the violation, and cancel.
+            if interceptNonProtocolTaskIfNeeded(sessionTask, url: url, urlString: urlString) {
                 return
             }
 

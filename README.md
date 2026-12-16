@@ -546,11 +546,12 @@ The `.airgapped` Swift Testing trait does not set `inXCTestContext` — it uses 
 | `URLSession.shared` | Yes |
 | `URLSession(configuration: .default)` | Yes |
 | `URLSession(configuration: .ephemeral)` | Yes |
-| Custom `URLSessionConfiguration` (e.g., `.background`) | Yes — for sessions created after `activate()` (via session-init swizzle) |
+| Custom-built `URLSessionConfiguration` (not `.background`) | Yes — for sessions created after `activate()` (via session-init swizzle) |
 | Alamofire, Moya, and other URLSession-backed libraries | Yes |
 | `http://` URLs | Yes |
 | `https://` URLs | Yes |
 | `URLSessionWebSocketTask` (`wss://`, `ws://`) | Yes — detected in the resume swizzle, task is cancelled |
+| `URLSessionStreamTask` (raw TCP) | Yes — detected in the resume swizzle, reported with method `STREAM` and the task's `scheme://host:port` URL, task is cancelled. `allowedHosts` and `allowRequest` apply to the host |
 
 ## What Doesn't Get Blocked
 
@@ -596,8 +597,8 @@ A future approach could inject a scope identifier into each request (via a URLPr
 
 1. **URLProtocol registration** — `URLProtocol.registerClass()` intercepts requests made through `URLSession.shared`
 2. **Configuration swizzling** — The getters for `URLSessionConfiguration.default` and `.ephemeral` are swizzled to inject the guard protocol into every new configuration
-3. **Session-init swizzling** — The `URLSession` designated initializer is swizzled to inject the guard protocol at session creation time, catching sessions created from configs obtained before `activate()` or from non-standard configs (e.g., `.background`)
-4. **Resume swizzling** — `URLSessionTask.resume()` is swizzled to capture accurate call stacks at the point where user code initiates the request, and to intercept WebSocket tasks directly (since URLProtocol cannot intercept WebSocket connections)
+3. **Session-init swizzling** — The `URLSession` designated initializer is swizzled to inject the guard protocol at session creation time, catching sessions created from configs obtained before `activate()` or from custom-built configs
+4. **Resume swizzling** — `URLSessionTask.resume()` is swizzled to capture accurate call stacks at the point where user code initiates the request, and to intercept WebSocket and stream (raw TCP) tasks directly (since URLProtocol cannot intercept them)
 5. **Scheme filtering** — Only `http://`, `https://`, `ws://`, and `wss://` schemes are intercepted; `file://`, `data:`, and others pass through
 6. **Error delivery** — Intercepted requests receive a configurable error code (default `NSURLErrorNotConnectedToInternet`) with optional delay, so code under test gets an error rather than hanging
 
@@ -626,6 +627,16 @@ struct KtorTests {
 - **Sessions created before `activate()`** with a custom configuration — if Ktor (or any KMP code) eagerly creates a session during module load before Airgap activates, that session won't have the guard protocol. Move `Airgap.activate()` as early as possible, or use `AirgapObserver` which activates in `testBundleWillStart`.
 - **Non-URLSession HTTP clients** — custom KMP expect/actual implementations that use lower-level APIs (e.g., `CFNetwork` directly) won't be intercepted.
 
+## What Airgap can't intercept
+
+Airgap hooks `URLSession`. Traffic that never goes through a `URLSession` data, download, upload, WebSocket or stream task is invisible to it. Inject a client or mock at your own abstraction layer instead.
+
+- **Network.framework (`NWConnection`, `NWBrowser`), BSD sockets and CFStream** — they bypass URLSession entirely. Put them behind a protocol and fake it in tests.
+- **`WKWebView`** — web content loads in a separate process, outside the test process. Use a stub `WKURLSchemeHandler` or load local HTML.
+- **AVFoundation streaming (`AVPlayer`, `AVURLAsset` with remote URLs)** — media loading is done by the system's media services, not by your sessions. Use local media files in tests.
+- **Background `URLSession`s (`URLSessionConfiguration.background(withIdentifier:)`)** — the transfer is run by a system daemon, and custom `protocolClasses` are not honoured. A quick experiment confirmed that a `URLProtocol` set on a background configuration is never consulted. Wrap the code that creates them and inject a fake.
+- **`Data(contentsOf:)` with remote URLs** — see Troubleshooting below. Use `URLSession` instead.
+
 ## Swift Version Compatibility
 
 XCTest support (`AirgapObserver`, `AirgapTestCase`) and `Airgap.scoped()` work on every supported Swift version. The `.airgapped` trait's automatic activate/deactivate relies on `TestScoping`, which requires Swift 6.1+; on earlier compilers the trait is metadata-only, so use `Airgap.scoped()` instead.
@@ -636,7 +647,7 @@ XCTest support (`AirgapObserver`, `AirgapTestCase`) and `Airgap.scoped()` work o
 Your test is making a real network call. Replace it with a mock or stub, or call `Airgap.allowNetworkAccess()` if the test genuinely needs network access.
 
 **Guard doesn't catch requests from a pre-existing session**
-Sessions created after `activate()` are automatically covered, even with custom configurations like `.background`. However, sessions created *before* `activate()` with a non-standard configuration won't have the guard protocol injected. Manually add `AirgapURLProtocol` to the configuration's `protocolClasses` for these cases.
+Sessions created after `activate()` are automatically covered, even with custom configurations. (Background sessions are an exception, see below.) However, sessions created *before* `activate()` with a non-standard configuration won't have the guard protocol injected. Manually add `AirgapURLProtocol` to the configuration's `protocolClasses` for these cases.
 
 **`Data(contentsOf:)` requests are not caught**
 `Data(contentsOf:)` for remote URLs does not go through URLProtocol. This API is synchronous and discouraged by Apple. Use `URLSession` instead.

@@ -19,9 +19,9 @@ Five interception mechanisms work together:
 
 1. **URLProtocol registration** (`URLProtocol.registerClass`) — catches requests made via `URLSession.shared`
 2. **URLSessionConfiguration swizzling** — swizzles `.default` and `.ephemeral` getters to inject `AirgapURLProtocol` into `protocolClasses`, catching sessions created from standard configurations
-3. **URLSession.init swizzling** — swizzles the designated initializer `initWithConfiguration:delegate:delegateQueue:` to inject `AirgapURLProtocol` at session creation time, catching sessions created from configs obtained before `activate()` or from non-standard configs (e.g., `.background`)
-4. **URLSessionTask.resume() swizzling** — captures accurate call stacks at the point where user code initiates the request (not deep inside URLProtocol machinery); also intercepts WebSocket tasks directly since URLProtocol cannot intercept WebSocket connections
-5. **WebSocket interception** — `URLSessionWebSocketTask` and `ws://`/`wss://` schemes are detected in the resume swizzle, violations are reported, and the task is cancelled
+3. **URLSession.init swizzling** — swizzles the designated initializer `initWithConfiguration:delegate:delegateQueue:` to inject `AirgapURLProtocol` at session creation time, catching sessions created from configs obtained before `activate()` or from custom-built configs (not `.background`: background sessions do not honour custom `protocolClasses`)
+4. **URLSessionTask.resume() swizzling** — captures accurate call stacks at the point where user code initiates the request (not deep inside URLProtocol machinery); also intercepts WebSocket and stream tasks directly since URLProtocol cannot intercept them
+5. **WebSocket and stream task interception** — `URLSessionWebSocketTask`, `ws://`/`wss://` schemes and `URLSessionStreamTask` (raw TCP, method `STREAM`, host from `originalRequest.url`) are detected in the resume swizzle, `allowedHosts`/`allowRequest` are applied, violations are reported, and the task is cancelled
 
 Intercepted requests receive a configurable error code (default `NSURLErrorNotConnectedToInternet`). Non-HTTP schemes (file://, data://) pass through. In `canInit(with:)`, the check order is: active/allowed → scheme filter → allowed hosts (exact or wildcard) → `allowRequest` predicate → passthrough protocols → intercept.
 
@@ -112,7 +112,7 @@ Airgap's existing swizzling already catches most KMP network requests on Apple p
 
 ### Known Gaps
 
-1. **Sessions created before `activate()` with non-standard configs** — sessions created before `Airgap.activate()` bypass all swizzling since the session already exists. The `URLSession.init` swizzle closes the gap for sessions created *after* activation, even from pre-activation configs or non-standard configs (e.g., `.background`).
+1. **Sessions created before `activate()` with non-standard configs** — sessions created before `Airgap.activate()` bypass all swizzling since the session already exists. The `URLSession.init` swizzle closes the gap for sessions created *after* activation, even from pre-activation configs or non-standard configs (not `.background`).
 2. **Other KMP HTTP clients** — custom expect/actual implementations using raw platform networking depend on whether they go through `URLSession`
 
 ### Verification
