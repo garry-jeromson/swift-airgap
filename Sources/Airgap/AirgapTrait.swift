@@ -39,9 +39,9 @@ import Foundation
     /// Violations are reported via `Issue.record()` automatically.
     ///
     /// > Note: The `provideScope` runtime scoping (which activates/deactivates Airgap around each
-    /// > test) requires Swift 6.1+ (`TestScoping` protocol). On Swift 6.0, the trait compiles and
-    /// > can be applied as metadata, but has no runtime scoping effect — use manual
-    /// > `Airgap.activate()`/`deactivate()` calls instead.
+    /// > test) requires Swift 6.1+ (`TestScoping` protocol). Before Swift 6.1, the trait compiles
+    /// > and can be applied as metadata, but has no runtime scoping effect — use
+    /// > `Airgap.scoped()` instead.
     @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
     public struct AirgapTrait: TestTrait, SuiteTrait {
         /// Additional hosts to allow through the guard for the duration of this scope.
@@ -57,11 +57,50 @@ import Foundation
     }
 
     @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+    extension Airgap {
+        /// Reports a scope's collected violations to Swift Testing.
+        ///
+        /// - Fail mode: each violation is recorded as an error issue.
+        /// - Warn mode: on Swift 6.3+ each violation is recorded as a warning-severity issue
+        ///   (which does not fail the test); on older compilers it is wrapped in `withKnownIssue`.
+        ///
+        /// On Swift 6.2+, a JSON report of the violations is also attached to the current test.
+        static func reportToSwiftTesting(_ collected: [Violation], mode: Mode) {
+            guard !collected.isEmpty else { return }
+            for violation in collected {
+                let message = violationMessage(for: violation)
+                if mode == .warn {
+                    #if compiler(>=6.3)
+                        Issue.record("\(message)", severity: .warning)
+                    #else
+                        withKnownIssue("Airgap violation (warning mode)") {
+                            Issue.record("\(message)")
+                        }
+                    #endif
+                } else {
+                    Issue.record("\(message)")
+                }
+            }
+            #if compiler(>=6.2)
+                do {
+                    let data = try encodeViolationsJSON(collected)
+                    Attachment.record(Array(data), named: violationsAttachmentName)
+                } catch {
+                    fputs("Airgap: Failed to attach violation report: \(error)\n", stderr)
+                }
+            #endif
+        }
+
+        /// File name used for the violation report attached to a test.
+        static let violationsAttachmentName = "airgap-violations.json"
+    }
+
+    @available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
     public extension Airgap {
         /// Activates Airgap for the duration of `body`, with automatic scope serialization,
         /// state save/restore, and violation reporting via `Issue.record()`.
         ///
-        /// This is a standalone alternative to the `.airgapped` trait for Swift 6.0, where
+        /// This is a standalone alternative to the `.airgapped` trait before Swift 6.1, where
         /// `TestScoping` is not available. On Swift 6.1+, prefer the `.airgapped` trait instead.
         ///
         /// ```swift
@@ -119,17 +158,7 @@ import Foundation
             defer {
                 // Report violations from within the test's task context so
                 // Swift Testing can attribute Issues to the correct test.
-                let collectedViolations = violations
-                for violation in collectedViolations {
-                    let message = violationMessage(for: violation)
-                    if effectiveMode == .warn {
-                        withKnownIssue("Airgap violation (warning mode)") {
-                            Issue.record("\(message)")
-                        }
-                    } else {
-                        Issue.record("\(message)")
-                    }
-                }
+                Airgap.reportToSwiftTesting(violations, mode: effectiveMode)
 
                 if let summary = violationSummary() {
                     print(summary)
@@ -204,17 +233,7 @@ import Foundation
                 defer {
                     // Report violations from within the test's task context so
                     // Swift Testing can attribute Issues to the correct test.
-                    let collectedViolations = Airgap.violations
-                    for violation in collectedViolations {
-                        let message = Airgap.violationMessage(for: violation)
-                        if effectiveMode == .warn {
-                            withKnownIssue("Airgap violation (warning mode)") {
-                                Issue.record("\(message)")
-                            }
-                        } else {
-                            Issue.record("\(message)")
-                        }
-                    }
+                    Airgap.reportToSwiftTesting(Airgap.violations, mode: effectiveMode)
 
                     if let summary = Airgap.violationSummary() {
                         print(summary)

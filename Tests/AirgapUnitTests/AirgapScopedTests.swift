@@ -2,6 +2,18 @@
 import Foundation
 import Testing
 
+private final class WarningFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+    var value: Bool {
+        lock.withLock { flag }
+    }
+
+    func set() {
+        lock.withLock { flag = true }
+    }
+}
+
 extension AllAirgapUnitTests {
     @Suite(.serialized)
     final class AirgapScopedTests {
@@ -104,6 +116,43 @@ extension AllAirgapUnitTests {
 
             // In warn mode, violations are reported via withKnownIssue so the test
             // does not fail. Verify the scope completed and Airgap is deactivated.
+            #expect(!Airgap.isActive)
+        }
+
+        #if compiler(>=6.3)
+            @Test("scoped warn mode records warning-severity issue") func scopedWarnModeRecordsWarning() async {
+                let sawWarning = WarningFlag()
+                await withKnownIssue(isIntermittent: true) {
+                    await Airgap.scoped(mode: .warn) {
+                        let url = URL(string: "https://example.com/scoped-warning-severity")!
+                        _ = try? await URLSession.shared.data(from: url)
+                    }
+                } matching: { issue in
+                    if issue.severity == .warning { sawWarning.set() }
+                    return true
+                }
+                #expect(sawWarning.value, "Warn mode should record a warning-severity issue")
+            }
+        #endif
+
+        @Test("violations JSON encoding round-trips") func violationsJSONEncodingRoundTrips() throws {
+            let violation = Violation(
+                testName: "t", httpMethod: "GET", url: "https://example.com/json", callStack: ["frame"])
+            let data = try Airgap.encodeViolationsJSON([violation])
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            let decoded = try decoder.decode([Violation].self, from: data)
+            #expect(decoded.count == 1)
+            #expect(decoded.first?.url == "https://example.com/json")
+        }
+
+        @Test("scoped with violations attaches report without error") func scopedAttachesReport() async {
+            await withKnownIssue("Airgap violation expected in fail mode") {
+                await Airgap.scoped(mode: .fail) {
+                    let url = URL(string: "https://example.com/scoped-attachment-test")!
+                    _ = try? await URLSession.shared.data(from: url)
+                }
+            }
             #expect(!Airgap.isActive)
         }
 

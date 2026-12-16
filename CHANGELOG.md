@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Swift 6.2+: `.airgapped` and `Airgap.scoped()` attach a JSON report of the scope's violations to the test as `airgap-violations.json` (fail and warn mode)
+
 ### Removed
 - **BREAKING:** Swift 5.10 support, including `Package@swift-5.10.swift` and the pre-Swift 6 compiler fallbacks
 
 ### Changed
+- Swift 6.3+: in `.warn` mode, the `.airgapped` trait and `Airgap.scoped()` record violations as warning-severity issues instead of wrapping them in `withKnownIssue`; older compilers keep the `withKnownIssue` behaviour
 - CI matrix: dropped Swift 5.10, added Swift 6.3 and 6.4
 - Swift Package Index matrix: dropped Swift 5.10, added Swift 6.2, 6.3 and 6.4 for all platforms
 

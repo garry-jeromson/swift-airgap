@@ -395,6 +395,15 @@ public enum Airgap {
 
     // MARK: - Report generation
 
+    /// Encodes violations as pretty-printed, key-sorted JSON with ISO 8601 dates.
+    /// Shared by `writeReport()` and the Swift Testing attachment.
+    static func encodeViolationsJSON(_ violations: [Violation]) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(violations)
+    }
+
     /// Writes collected violations to the configured `reportPath`.
     ///
     /// The output format is determined by the file extension:
@@ -412,10 +421,7 @@ public enum Airgap {
             try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: true)
 
             if (path as NSString).pathExtension.lowercased() == "json" {
-                let encoder = JSONEncoder()
-                encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-                encoder.dateEncodingStrategy = .iso8601
-                let data = try encoder.encode(currentViolations)
+                let data = try encodeViolationsJSON(currentViolations)
                 try data.write(to: URL(fileURLWithPath: path), options: .atomic)
             } else {
                 let report = buildTextReport(currentViolations)

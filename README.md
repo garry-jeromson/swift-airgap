@@ -147,7 +147,7 @@ The trait automatically serializes `.airgapped` scopes process-wide, so concurre
 
 > **Note:** The `.airgapped` trait's runtime scoping (automatic activate/deactivate around each test) requires **Swift 6.1+** (Xcode 16.3+). Before Swift 6.1, the trait compiles and can be applied as metadata, but `provideScope` is absent — use `Airgap.scoped()` instead (see below).
 
-The trait automatically reports violations via `Issue.record()` and activates/deactivates the guard around each test. Violations are collected during the test body and reported in the trait's scope teardown, so they are correctly attributed to the test that triggered them.
+The trait automatically reports violations via `Issue.record()` and activates/deactivates the guard around each test. Violations are collected during the test body and reported in the trait's scope teardown, so they are correctly attributed to the test that triggered them. In `.warn` mode, Swift 6.3+ records them as warning-severity issues that do not fail the test; older compilers wrap them in `withKnownIssue`. On Swift 6.2+, a JSON report of the scope's violations is also attached to the test as `airgap-violations.json` (in fail and warn mode).
 
 To opt out an individual test within a guarded suite, call `Airgap.allowNetworkAccess()` at the start of the test body — see [Allowing Network Access](#allowing-network-access).
 
@@ -180,7 +180,7 @@ Configure mode and allowed hosts:
 ```swift
 @Test func fetchData() async throws {
     try await Airgap.scoped(mode: .warn, allowedHosts: ["localhost"]) {
-        // Violations are reported as known issues; localhost is allowed
+        // Violations are reported as warnings (Swift 6.3+) or known issues; localhost is allowed
     }
 }
 ```
@@ -282,14 +282,14 @@ When a request arrives, Airgap checks each passthrough protocol's `canInit(with:
 
 ## Warning Mode
 
-By default, Airgap fails tests immediately on any violation (`.fail` mode). Use `.warn` mode to detect violations without failing tests — violations appear as expected failures in Xcode's issue navigator.
+By default, Airgap fails tests immediately on any violation (`.fail` mode). Use `.warn` mode to detect violations without failing tests — violations appear as warning issues (Swift 6.3+) or expected failures (older compilers) in Xcode's issue navigator.
 
 ### Swift Testing trait
 
 ```swift
 @Suite(.airgapped(mode: .warn))
 struct MyTests {
-    // Violations appear as known issues in the test navigator via withKnownIssue
+    // Violations are recorded as warning-severity issues on Swift 6.3+ (known issues on older compilers)
 }
 ```
 
