@@ -7,29 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- DocC catalog (landing page plus Getting Started, Configuration and Limitations articles), hosted on Swift Package Index
-- `URLSessionStreamTask` (raw TCP via `streamTask(withHostName:port:)`) is now blocked in the `resume()` swizzle, reported with method `STREAM`; `allowedHosts` and `allowRequest` are honoured
-- README section "What Airgap can't intercept"
-- `Airgap.allowRequest`: an optional predicate that lets individual requests through, checked after `allowedHosts` and before `passthroughProtocols`; also an `allowRequest:` parameter on `Airgap.withConfiguration()`
-- Swift 6.2+: `.airgapped` and `Airgap.scoped()` attach a JSON report of the scope's violations to the test as `airgap-violations.json` (fail and warn mode)
-
-### Changed
-- Docs: corrected the claim that `.background` sessions are intercepted; background sessions do not honour custom `protocolClasses`
-- Repeated identical violations (same test, method and URL) are reported once with a repeat count in Swift Testing issues, the text report and `violationSummary()`; `Airgap.violations`, the JSON report and the attached `airgap-violations.json` still contain every violation
-
-### Tooling
-- `make test-attachments` verifies the attached `airgap-violations.json` end-to-end via `swift test --attachments-path` (also part of `make test-integration` and the CI consumer job)
+## [2.0.0] — 2026-12-16
 
 ### Removed
 - **BREAKING:** Swift 5.10 support, including `Package@swift-5.10.swift` and the pre-Swift 6 compiler fallbacks
 
+### Added
+- `Airgap.allowRequest`: an optional predicate that lets individual requests through, checked after `allowedHosts` and before `passthroughProtocols`; also an `allowRequest:` parameter on `Airgap.withConfiguration()`
+- `URLSessionStreamTask` (raw TCP via `streamTask(withHostName:port:)`) is now blocked in the `resume()` swizzle, reported with method `STREAM`; `allowedHosts` and `allowRequest` are honoured
+- Swift 6.2+: `.airgapped` and `Airgap.scoped()` attach a JSON report of the scope's violations to the test as `airgap-violations.json` (fail and warn mode)
+- DocC catalog (landing page plus Getting Started, Configuration and Limitations articles), hosted on Swift Package Index
+- README section "What Airgap can't intercept"
+
 ### Changed
-- `.airgapped` and `Airgap.scoped()` now attribute violation issues (and the JSON attachment) to the test's declaration or to the `Airgap.scoped()` call site instead of a line inside Airgap's sources
-- `Airgap.scoped()` gains trailing, defaulted `fileID`/`filePath`/`line`/`column` parameters that capture the call site; existing call sites are unaffected
 - Swift 6.3+: in `.warn` mode, the `.airgapped` trait and `Airgap.scoped()` record violations as warning-severity issues instead of wrapping them in `withKnownIssue`; older compilers keep the `withKnownIssue` behaviour
-- CI matrix: dropped Swift 5.10, added Swift 6.3 and 6.4
+- `.airgapped` and `Airgap.scoped()` attribute violation issues (and the JSON attachment) to the test's declaration or to the `Airgap.scoped()` call site instead of a line inside Airgap's sources
+- `Airgap.scoped()` gains defaulted `fileID`/`filePath`/`line`/`column` parameters that capture the call site; existing call sites are unaffected
+- Repeated identical violations (same test, method and URL) are reported once with a repeat count in Swift Testing issues, the text report and `violationSummary()`; `Airgap.violations`, the JSON report and the attached `airgap-violations.json` still contain every violation
+- Docs: corrected the claim that `.background` sessions are intercepted; background sessions do not honour custom `protocolClasses`
+
+### Tooling
+- CI matrix: dropped Swift 5.10, added Swift 6.3 and 6.4 and an iOS Simulator job; matrix no longer fails fast
 - Swift Package Index matrix: dropped Swift 5.10, added Swift 6.2, 6.3 and 6.4 for all platforms
+- SwiftFormat and SwiftLintPlugins are pinned to exact versions so local and CI lint agree
+- `make test-attachments` verifies the attached `airgap-violations.json` end-to-end via `swift test --attachments-path` (also part of `make test-integration` and the CI consumer job)
 
 ## [1.7.0] — 2026-02-28
 
@@ -155,7 +156,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `reportPath` and `writeReport()` for violation reports.
 - `configureFromEnvironment()` for environment variable configuration.
 
-[Unreleased]: https://github.com/garry-jeromson/swift-airgap/compare/1.7.0...HEAD
+[Unreleased]: https://github.com/garry-jeromson/swift-airgap/compare/2.0.0...HEAD
+[2.0.0]: https://github.com/garry-jeromson/swift-airgap/compare/1.7.0...2.0.0
 [1.7.0]: https://github.com/garry-jeromson/swift-airgap/compare/1.6.0...1.7.0
 [1.6.0]: https://github.com/garry-jeromson/swift-airgap/compare/1.5.0...1.6.0
 [1.5.0]: https://github.com/garry-jeromson/swift-airgap/compare/1.4.0...1.5.0
